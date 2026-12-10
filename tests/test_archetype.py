@@ -177,15 +177,17 @@ def test_soft_form_straps_become_wrapped_sweeps():
 def test_soft_form_aspect_is_normalised():
     assert _aspect_error(_soft(), SOFT["dimensions"]) < 1.02
 
-@pytest.mark.parametrize("archetype", ["quadruped", "soft_form"])
+@pytest.mark.parametrize("archetype", ["quadruped", "soft_form", "shrouded_figure"])
 @pytest.mark.parametrize("detail", [0.0, 1.0])
 def test_detail_extremes_produce_a_valid_block(archetype, detail):
-    dims = {"quadruped": (0.45, 1.10, 0.70), "soft_form": (0.40, 0.35, 0.45)}[archetype]
+    dims = {"quadruped": (0.45, 1.10, 0.70), "soft_form": (0.40, 0.35, 0.45),
+            "shrouded_figure": (0.62, 0.46, 1.78)}[archetype]
     organic = build_archetype(archetype, validate_archetype_options(archetype, {}),
                               dimensions=dims, triangle_budget=18000, palette="cool",
                               seed=5, detail=detail, preview=True)
     assert 48 <= organic["resolution"] <= 160
-    assert organic["surfaces"][0]["lobes"]
+    body = organic["surfaces"][0]
+    assert body.get("lobes") or body.get("loft", {}).get("levels")
     assert validate_organic(organic, 18000) is not None
 
 POC = dict(dimensions=(0.62, 0.46, 1.78), triangle_budget=38000,
@@ -394,3 +396,19 @@ def test_face_cavities_are_sockets_not_perforations():
     for c in face["cutters"]:
         remaining = back - (c["center"][1] + c["radii"][1])
         assert remaining > .25 * thickness, f"cavity at z={c['center'][2]:.3f} perforates the face"
+
+
+def test_every_registry_covers_the_same_archetypes():
+    # Four tables name archetypes: the public tuple, the option schemas, the aspect ranges and
+    # the builder registry. Nothing in the implementation reads ARCHETYPES, so drift is silent.
+    from blandforge.archetype import TABLES, _SCHEMAS, _ASPECT
+    assert set(ARCHETYPES) == set(TABLES) == set(_SCHEMAS) == set(_ASPECT)
+    assert len(ARCHETYPES) == len(set(ARCHETYPES))
+
+@pytest.mark.parametrize("fixture", ["pocong_v04.json", "quadruped_demo.json", "soft_form_demo.json"])
+def test_generated_requirements_never_outrun_the_preflight(fixture):
+    # _requirements mirrors design_review.inspect_design by duplication. If the two drift, an
+    # archetype over-claims and every build of it is blocked. This is the cheap guard.
+    s = AssetSpec.parse(load(fixture))
+    assert inspect_design(s)["missing"] == []
+    assert inspect_design(s)["status"] == "ready_for_build"
