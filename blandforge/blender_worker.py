@@ -1,0 +1,198 @@
+"""Blender-only subprocess. All output is confined to a fresh run directory."""
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
+import bpy
+import bmesh
+from mathutils import Vector
+from blandforge.spec import AssetSpec
+from blandforge.design import generate
+from blandforge.spatial import inspect_plan, silhouette
+
+def write_json(path,data):
+    path.write_text(json.dumps(data,indent=2,allow_nan=False),encoding="utf-8")
+
+def material(color,metal,rough):
+    key=f"{color}_{metal}_{rough}"
+    m=bpy.data.materials.get(key)
+    if m is None:
+        m=bpy.data.materials.new(key)
+        def linear(c):
+            return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
+        rgb=tuple(linear(int(color[i:i+2],16)/255) for i in (1,3,5))
+        m.diffuse_color=(*rgb,1)
+        m.use_nodes=True
+        bs=m.node_tree.nodes.get("Principled BSDF")
+        bs.inputs["Base Color"].default_value=(*rgb,1)
+        bs.inputs["Metallic"].default_value=metal
+        bs.inputs["Roughness"].default_value=rough
+    return m
+
+def create_part(p,detail):
+    if p.shape=="box":
+        bpy.ops.mesh.primitive_cube_add(size=1)
+    elif p.shape=="sphere":
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=p.segments,ring_count=max(6,p.segments//2),radius=.5)
+    elif p.shape=="cylinder":
+        bpy.ops.mesh.primitive_cylinder_add(vertices=p.segments,radius=.5,depth=1)
+    elif p.shape=="cone":
+        bpy.ops.mesh.primitive_cone_add(vertices=p.segments,radius1=.5,radius2=.015,depth=1)
+    else:
+        raise ValueError(p.shape)
+    o=bpy.context.object
+    o.name=p.name
+    # Scale local mesh to exact primitive envelope before rotating.
+    # Sphere/cylinder bounds can be smaller at low segment counts.
+    native=tuple(o.dimensions)
+    o.scale=tuple(p.size[i]/native[i] for i in range(3))
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    o.location=p.center
+    o.rotation_euler=p.rotation
+    o.data.materials.append(material(p.color,p.metallic,p.roughness))
+    o["semantic_parent"]=p.parent or ""
+    if p.bevel>0:
+        m=o.modifiers.new("Edge softness","BEVEL")
+        m.width=min(p.bevel,min(p.size)*.18)
+        m.segments=2 if detail>.55 else 1
+        m.limit_method="ANGLE"
+    if p.shape in ("sphere","cylinder","cone") and detail>.3:
+        for face in o.data.polygons:
+            face.use_smooth=(p.shape=="sphere" or abs(face.normal.z)<.99)
+    if p.shape=="box":
+        m=o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+        m.keep_sharp=True
+    # Bake modifiers into mesh so inspection and exported geometry agree.
+    for m in list(o.modifiers):
+        bpy.context.view_layer.objects.active=o
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    return o
+
+def mesh_stats(o):
+    mesh=o.data
+    mesh.calc_loop_triangles()
+    bm=bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bm.normal_update()
+        visited=set(); islands=0
+        for v in bm.verts:
+            if v in visited: continue
+            islands+=1; stack=[v]; visited.add(v)
+            while stack:
+                n=stack.pop()
+                for e in n.link_edges:
+                    other=e.other_vert(n)
+                    if other not in visited:
+                        visited.add(other); stack.append(other)
+        return {"name":o.name,"vertices":len(mesh.vertices),"triangles":len(mesh.loop_triangles),
+                "nonmanifold_edges":sum(not e.is_manifold for e in bm.edges),
+                "degenerate_faces":sum(f.calc_area()<=1e-10 for f in bm.faces),
+                "isolated_vertices":sum(not v.link_edges for v in bm.verts),
+                "islands":islands,"uv_layers":len(mesh.uv_layers),
+                "volume":abs(bm.calc_volume(signed=True)),
+                "materials":len(mesh.materials)}
+    finally:
+        bm.free()
+
+def world_bounds(objects):
+    bpy.context.view_layer.update()
+    points=[o.matrix_world@v.co for o in objects for v in o.data.vertices]
+    return [[min(v[i] for v in points) for i in range(3)],
+            [max(v[i] for v in points) for i in range(3)]]
+
+def qa(objects,spec,plan):
+    stats=[mesh_stats(o) for o in objects]
+    low,high=world_bounds(objects)
+    actual=[high[i]-low[i] for i in range(3)]
+    total=sum(s["triangles"] for s in stats)
+    defects=[]
+    def gate(condition,code,detail):
+        if not condition: defects.append({"code":code,"detail":detail})
+    gate(total<=spec.triangle_budget,"TRIANGLE_BUDGET",f"{total}>{spec.triangle_budget}")
+    gate(all(abs(actual[i]-spec.dimensions[i])<=max(.015,spec.dimensions[i]*.06) for i in range(3)),"ENVELOPE",actual)
+    gate(abs(low[2])<=max(.015,spec.dimensions[2]*.06),"GROUND",low[2])
+    for s in stats:
+        gate(s["nonmanifold_edges"]==0,"NONMANIFOLD",s["name"])
+        gate(s["degenerate_faces"]==0,"DEGENERATE",s["name"])
+        gate(s["isolated_vertices"]==0 and s["islands"]==1,"CONNECTIVITY",s["name"])
+        gate(s["uv_layers"]>0 and s["materials"]>0,"UV_MATERIAL",s["name"])
+    gate(not plan["contact_warnings"],"AABB_CONTACT",plan["contact_warnings"])
+    return {"passed":not defects,"defects":defects,"triangles":total,"objects":stats,
+            "bounds":[low,high],"dimensions":actual,"plan":plan,
+            "limitations":["Component contact is conservative AABB, not exact mesh intersection.",
+                           "UV existence is checked; overlap and texture quality are not certified.",
+                           "No visual aesthetics or Roblox Studio certification."]}
+
+def camera_at(scene,target,location,scale):
+    bpy.ops.object.camera_add(location=location)
+    camera=bpy.context.object
+    camera.rotation_euler=(Vector(target)-camera.location).to_track_quat("-Z","Y").to_euler()
+    camera.data.type="ORTHO"
+    camera.data.ortho_scale=scale
+    scene.camera=camera
+    return camera
+
+def render_views(objects,spec,out):
+    scene=bpy.context.scene
+    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,2,0) else "BLENDER_EEVEE"
+    scene.render.resolution_x=scene.render.resolution_y=spec.resolution
+    scene.render.resolution_percentage=100
+    scene.render.image_settings.file_format="PNG"
+    scene.render.film_transparent=True
+    if scene.world is None: scene.world=bpy.data.worlds.new("World")
+    scene.world.use_nodes=True
+    bg=scene.world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value=(.35,.35,.35,1); bg.inputs[1].default_value=.5
+    d=max(spec.dimensions); target=(0,0,spec.dimensions[2]/2)
+    for xyz,power,size in [((d,-d,2*d),350*d*d,1.4*d),((-d,-d,d),160*d*d,d),((0,d,2*d),220*d*d,d)]:
+        bpy.ops.object.light_add(type="AREA",location=xyz)
+        light=bpy.context.object
+        light.data.energy=power; light.data.shape="DISK"; light.data.size=size
+        light.rotation_euler=(Vector(target)-light.location).to_track_quat("-Z","Y").to_euler()
+    views={"hero":(2*d,-3*d,1.8*d),"front":(0,-3*d,target[2]),"side":(3*d,0,target[2]),"back":(0,3*d,target[2]),"top":(0,0,3*d)}
+    for name,pos in views.items():
+        camera=camera_at(scene,target,pos,1.30*math.sqrt(sum(x*x for x in spec.dimensions)))
+        scene.render.filepath=str(out/(name+".png"))
+        bpy.ops.render.render(write_still=True)
+        scene.camera=None
+        bpy.data.objects.remove(camera,do_unlink=True)
+
+def export(objects,out):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects: o.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/"asset.blend"))
+    result=bpy.ops.export_scene.fbx(filepath=str(out/"asset.fbx"),use_selection=True,axis_forward="-Z",axis_up="Y",add_leaf_bones=False)
+    if "FINISHED" not in result: raise RuntimeError("FBX export failed")
+    result=bpy.ops.export_scene.gltf(filepath=str(out/"asset.glb"),export_format="GLB",use_selection=True)
+    if "FINISHED" not in result: raise RuntimeError("GLB export failed")
+    for name in ("asset.blend","asset.fbx","asset.glb"):
+        if not (out/name).is_file() or (out/name).stat().st_size==0: raise RuntimeError(f"missing {name}")
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--spec",required=True,type=Path)
+    parser.add_argument("--out",required=True,type=Path)
+    args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+    out=args.out.resolve()
+    spec=AssetSpec.parse(json.loads(args.spec.read_text()))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.unit_settings.system="METRIC"
+    parts=generate(spec)
+    plan=inspect_plan(parts,spec.dimensions)
+    objects=[create_part(p,spec.detail) for p in parts]
+    report=qa(objects,spec,plan)
+    report["silhouettes"]={name:silhouette(parts,axes) for name,axes in [("front",(0,2)),("side",(1,2)),("top",(0,1))]}
+    write_json(out/"geometry.json",report)
+    if not report["passed"]:
+        return
+    # Save and export before adding presentation-only lights/cameras.
+    export(objects,out)
+    if spec.preview: render_views(objects,spec,out)
+
+if __name__=="__main__":
+    main()
