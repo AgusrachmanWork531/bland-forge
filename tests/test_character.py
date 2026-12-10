@@ -54,3 +54,11 @@ def test_full_pocong_geometry_and_emission(tmp_path):
     export_glb(meshes,out)
     b=out.read_bytes();size=struct.unpack_from("<I",b,12)[0];g=json.loads(b[20:20+size])
     assert sum(any(x>0 for x in m.get("emissiveFactor",[])) for m in g["materials"])==2
+
+def test_exact_original_rejected_fixture(tmp_path):
+    original=load("pocong_v02_rejected.json")
+    assert original["name"]=="pocong-terrifying-professional"
+    result=build_asset(original,workspace=tmp_path,blender="/nonexistent")
+    assert result["passed"] is False
+    assert result["approval"]["production_ready"] is False
+    assert len(result["design_preflight"]["missing"])>=5

@@ -15,3 +15,7 @@ The installed Blender MCP is optional for interactive manual editing. Bland Forg
 ## Organic quality path
 
 For soft stylized forms, prefer organic DSL (docs/ORGANIC.md and skills/organic-surface-modeling). Allocate per-part budgets, use surface anchors for facial details, continuous sweeps for straps, and declare visibility checks on critical features. Use inspect_design_quality after building. Treat failed residual/topology/visibility as targeted issues; preserve previously successful outputs. Do not equate metrics with artistic acceptance or engine-specific readiness.
+
+### Character and cloth (V0.3)
+
+Read docs/CHARACTER_V03.md. Use organic version 2 requirements rather than promising unsupported effects in descriptions. Recesses need cutters; stains need paint; bindings need radial wraps; glow needs emission. Verify material and clay views independently. A positive technical flag or CLIP cosine is not an artistic approval. Do not claim production readiness until target-platform and visual review are independently established.

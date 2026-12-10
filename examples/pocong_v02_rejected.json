@@ -1,0 +1,1475 @@
+{
+  "name": "pocong-terrifying-professional",
+  "category": "prop",
+  "style": "stylized",
+  "dimensions": [
+    0.75,
+    0.55,
+    1.95
+  ],
+  "palette": "cool",
+  "seed": 131,
+  "triangle_budget": 33000,
+  "detail": 1,
+  "preview": true,
+  "resolution": 1024,
+  "description": "A terrifying pocong ghost wrapped in an aged burial shroud with a tall hooded silhouette, dirty pale cloth, sunken face, hollow glowing eyes, torn mouth cavity, rope bindings at the head, neck and waist, ragged lower hem and eerie horror presence.",
+  "components": [],
+  "organic": {
+    "version": 1,
+    "resolution": 160,
+    "surfaces": [
+      {
+        "name": "shroud_shell",
+        "budget": 16000,
+        "material": {
+          "color": "#D6D4CF",
+          "roughness": 0.94,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "blend": 0.05,
+        "max_error": 0.016,
+        "lobes": [
+          {
+            "center": [
+              0.0,
+              0.01,
+              1.63
+            ],
+            "radii": [
+              0.24,
+              0.19,
+              0.26
+            ],
+            "power": 2.5,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#DAD7D2"
+          },
+          {
+            "center": [
+              0.0,
+              0.03,
+              1.78
+            ],
+            "radii": [
+              0.18,
+              0.14,
+              0.12
+            ],
+            "power": 2.2,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#C8C5BE"
+          },
+          {
+            "center": [
+              0.0,
+              0.0,
+              1.27
+            ],
+            "radii": [
+              0.31,
+              0.22,
+              0.43
+            ],
+            "power": 2.15,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#D4D1CB"
+          },
+          {
+            "center": [
+              0.0,
+              0.01,
+              0.81
+            ],
+            "radii": [
+              0.34,
+              0.24,
+              0.37
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#CBC7C0"
+          },
+          {
+            "center": [
+              0.0,
+              0.02,
+              0.31
+            ],
+            "radii": [
+              0.41,
+              0.28,
+              0.29
+            ],
+            "power": 1.9,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#C2BEB7"
+          },
+          {
+            "center": [
+              -0.2,
+              0.0,
+              1.36
+            ],
+            "radii": [
+              0.14,
+              0.12,
+              0.16
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#D0CDC7"
+          },
+          {
+            "center": [
+              0.2,
+              0.0,
+              1.36
+            ],
+            "radii": [
+              0.14,
+              0.12,
+              0.16
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#D0CDC7"
+          },
+          {
+            "center": [
+              -0.27,
+              -0.01,
+              1.08
+            ],
+            "radii": [
+              0.1,
+              0.15,
+              0.34
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#CDC9C2"
+          },
+          {
+            "center": [
+              0.27,
+              -0.01,
+              1.08
+            ],
+            "radii": [
+              0.1,
+              0.15,
+              0.34
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#CDC9C2"
+          },
+          {
+            "center": [
+              -0.18,
+              0.02,
+              0.58
+            ],
+            "radii": [
+              0.12,
+              0.16,
+              0.22
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#BEB9B2"
+          },
+          {
+            "center": [
+              0.18,
+              0.02,
+              0.58
+            ],
+            "radii": [
+              0.12,
+              0.16,
+              0.22
+            ],
+            "power": 2.0,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#BEB9B2"
+          }
+        ]
+      },
+      {
+        "name": "hem_shreds",
+        "budget": 2400,
+        "material": {
+          "color": "#B9B4AD",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "blend": 0.02,
+        "max_error": 0.03,
+        "lobes": [
+          {
+            "center": [
+              0.0,
+              -0.03,
+              0.09
+            ],
+            "radii": [
+              0.18,
+              0.1,
+              0.18
+            ],
+            "power": 1.8,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#B9B4AD"
+          },
+          {
+            "center": [
+              -0.15,
+              -0.02,
+              0.12
+            ],
+            "radii": [
+              0.12,
+              0.08,
+              0.14
+            ],
+            "power": 1.8,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#B3AEA8"
+          },
+          {
+            "center": [
+              0.15,
+              -0.02,
+              0.12
+            ],
+            "radii": [
+              0.12,
+              0.08,
+              0.14
+            ],
+            "power": 1.8,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#B3AEA8"
+          },
+          {
+            "center": [
+              0.0,
+              0.06,
+              0.16
+            ],
+            "radii": [
+              0.14,
+              0.09,
+              0.11
+            ],
+            "power": 1.7,
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "color": "#AFAAA4"
+          }
+        ]
+      }
+    ],
+    "details": [
+      {
+        "name": "top_knot",
+        "budget": 900,
+        "material": {
+          "color": "#AFA9A2",
+          "roughness": 0.9,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "radii": [
+          0.1,
+          0.08,
+          0.07
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "center": [
+          0.0,
+          0.01,
+          1.93
+        ]
+      },
+      {
+        "name": "eye_socket_L",
+        "budget": 560,
+        "material": {
+          "color": "#161616",
+          "roughness": 0.72,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.065,
+          0.026,
+          0.045
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            -0.1,
+            1.63
+          ],
+          "side": "front",
+          "offset": 0.005
+        }
+      },
+      {
+        "name": "eye_socket_R",
+        "budget": 560,
+        "material": {
+          "color": "#161616",
+          "roughness": 0.72,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.065,
+          0.026,
+          0.045
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.1,
+            1.63
+          ],
+          "side": "front",
+          "offset": 0.005
+        }
+      },
+      {
+        "name": "eye_glow_L",
+        "budget": 280,
+        "material": {
+          "color": "#C7FFF0",
+          "roughness": 0.08,
+          "metallic": 0.0,
+          "profile": "gloss"
+        },
+        "radii": [
+          0.022,
+          0.013,
+          0.024
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            -0.1,
+            1.63
+          ],
+          "side": "front",
+          "offset": 0.028
+        }
+      },
+      {
+        "name": "eye_glow_R",
+        "budget": 280,
+        "material": {
+          "color": "#C7FFF0",
+          "roughness": 0.08,
+          "metallic": 0.0,
+          "profile": "gloss"
+        },
+        "radii": [
+          0.022,
+          0.013,
+          0.024
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.1,
+            1.63
+          ],
+          "side": "front",
+          "offset": 0.028
+        }
+      },
+      {
+        "name": "brow_shadow_L",
+        "budget": 280,
+        "material": {
+          "color": "#38332E",
+          "roughness": 0.82,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.09,
+          0.015,
+          0.05
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            -0.12,
+            1.71
+          ],
+          "side": "front",
+          "offset": 0.002
+        }
+      },
+      {
+        "name": "brow_shadow_R",
+        "budget": 280,
+        "material": {
+          "color": "#38332E",
+          "roughness": 0.82,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.09,
+          0.015,
+          0.05
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.12,
+            1.71
+          ],
+          "side": "front",
+          "offset": 0.002
+        }
+      },
+      {
+        "name": "cheek_hollow_L",
+        "budget": 260,
+        "material": {
+          "color": "#4A443F",
+          "roughness": 0.84,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.07,
+          0.014,
+          0.08
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            -0.14,
+            1.49
+          ],
+          "side": "front",
+          "offset": 0.003
+        }
+      },
+      {
+        "name": "cheek_hollow_R",
+        "budget": 260,
+        "material": {
+          "color": "#4A443F",
+          "roughness": 0.84,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.07,
+          0.014,
+          0.08
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.14,
+            1.49
+          ],
+          "side": "front",
+          "offset": 0.003
+        }
+      },
+      {
+        "name": "mouth_void",
+        "budget": 760,
+        "material": {
+          "color": "#120E0D",
+          "roughness": 0.76,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.11,
+          0.032,
+          0.055
+        ],
+        "rotation": [
+          12.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.0,
+            1.43
+          ],
+          "side": "front",
+          "offset": 0.006
+        }
+      },
+      {
+        "name": "nose_shadow",
+        "budget": 240,
+        "material": {
+          "color": "#2B2623",
+          "roughness": 0.85,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.045,
+          0.014,
+          0.035
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.0,
+            1.54
+          ],
+          "side": "front",
+          "offset": 0.004
+        }
+      },
+      {
+        "name": "neck_binding_bulge",
+        "budget": 420,
+        "material": {
+          "color": "#B7B1AA",
+          "roughness": 0.88,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "radii": [
+          0.18,
+          0.05,
+          0.05
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          1.37
+        ]
+      },
+      {
+        "name": "chest_stain",
+        "budget": 260,
+        "material": {
+          "color": "#6B5246",
+          "roughness": 0.92,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.11,
+          0.012,
+          0.18
+        ],
+        "rotation": [
+          6.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            -0.04,
+            1.02
+          ],
+          "side": "front",
+          "offset": 0.002
+        }
+      },
+      {
+        "name": "belly_stain",
+        "budget": 260,
+        "material": {
+          "color": "#5D473D",
+          "roughness": 0.92,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "radii": [
+          0.12,
+          0.012,
+          0.14
+        ],
+        "rotation": [
+          -8.0,
+          0.0,
+          0.0
+        ],
+        "anchor": {
+          "surface": "shroud_shell",
+          "xz": [
+            0.06,
+            0.7
+          ],
+          "side": "front",
+          "offset": 0.002
+        }
+      }
+    ],
+    "sweeps": [
+      {
+        "name": "neck_rope_loop",
+        "budget": 1700,
+        "material": {
+          "color": "#8D775B",
+          "roughness": 0.9,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.22,
+              1.36
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.16,
+              1.42
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.0,
+              1.45
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.16,
+              1.42
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.22,
+              1.36
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.19,
+              1.32
+            ],
+            "side": "back",
+            "offset": -0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.0,
+              1.29
+            ],
+            "side": "back",
+            "offset": -0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.19,
+              1.32
+            ],
+            "side": "back",
+            "offset": -0.003
+          }
+        ],
+        "width": 0.032,
+        "depth": 0.024,
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "steps": 72,
+        "sides": 10,
+        "profile": 0.65,
+        "closed": true
+      },
+      {
+        "name": "waist_rope_loop",
+        "budget": 1400,
+        "material": {
+          "color": "#806A50",
+          "roughness": 0.9,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.27,
+              0.93
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.18,
+              1.0
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.0,
+              1.03
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.18,
+              1.0
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.27,
+              0.93
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.24,
+              0.88
+            ],
+            "side": "back",
+            "offset": -0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.0,
+              0.84
+            ],
+            "side": "back",
+            "offset": -0.003
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.24,
+              0.88
+            ],
+            "side": "back",
+            "offset": -0.003
+          }
+        ],
+        "width": 0.028,
+        "depth": 0.022,
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "steps": 64,
+        "sides": 10,
+        "profile": 0.68,
+        "closed": true
+      },
+      {
+        "name": "head_tie_tail_L",
+        "budget": 700,
+        "material": {
+          "color": "#BBB5AE",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          [
+            0.0,
+            0.0,
+            1.92
+          ],
+          [
+            -0.06,
+            0.02,
+            1.83
+          ],
+          [
+            -0.1,
+            0.0,
+            1.7
+          ],
+          [
+            -0.15,
+            -0.03,
+            1.56
+          ]
+        ],
+        "width": 0.055,
+        "depth": 0.035,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 32,
+        "sides": 10,
+        "profile": 0.8,
+        "closed": false
+      },
+      {
+        "name": "head_tie_tail_R",
+        "budget": 700,
+        "material": {
+          "color": "#BBB5AE",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          [
+            0.0,
+            0.0,
+            1.92
+          ],
+          [
+            0.06,
+            0.02,
+            1.83
+          ],
+          [
+            0.1,
+            0.0,
+            1.7
+          ],
+          [
+            0.15,
+            -0.03,
+            1.56
+          ]
+        ],
+        "width": 0.055,
+        "depth": 0.035,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 32,
+        "sides": 10,
+        "profile": 0.8,
+        "closed": false
+      },
+      {
+        "name": "mouth_split",
+        "budget": 360,
+        "material": {
+          "color": "#2A1D1A",
+          "roughness": 0.82,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.085,
+              1.43
+            ],
+            "side": "front",
+            "offset": 0.008
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.03,
+              1.4
+            ],
+            "side": "front",
+            "offset": 0.008
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.04,
+              1.405
+            ],
+            "side": "front",
+            "offset": 0.008
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.09,
+              1.44
+            ],
+            "side": "front",
+            "offset": 0.008
+          }
+        ],
+        "width": 0.01,
+        "depth": 0.01,
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "steps": 18,
+        "sides": 6,
+        "profile": 0.75,
+        "closed": false
+      },
+      {
+        "name": "front_seam",
+        "budget": 520,
+        "material": {
+          "color": "#A9A39D",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.0,
+              1.18
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.01,
+              0.9
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.01,
+              0.58
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.0,
+              0.26
+            ],
+            "side": "front",
+            "offset": 0.002
+          }
+        ],
+        "width": 0.012,
+        "depth": 0.01,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 28,
+        "sides": 8,
+        "profile": 0.68,
+        "closed": false
+      },
+      {
+        "name": "hem_tear_L",
+        "budget": 500,
+        "material": {
+          "color": "#AFAAA4",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "hem_shreds",
+            "xz": [
+              -0.18,
+              0.22
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          [
+            -0.21,
+            -0.01,
+            0.1
+          ],
+          [
+            -0.24,
+            -0.03,
+            -0.02
+          ]
+        ],
+        "width": 0.03,
+        "depth": 0.018,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 24,
+        "sides": 8,
+        "profile": 0.7,
+        "closed": false
+      },
+      {
+        "name": "hem_tear_R",
+        "budget": 500,
+        "material": {
+          "color": "#AFAAA4",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "hem_shreds",
+            "xz": [
+              0.18,
+              0.22
+            ],
+            "side": "front",
+            "offset": 0.003
+          },
+          [
+            0.21,
+            -0.01,
+            0.1
+          ],
+          [
+            0.24,
+            -0.03,
+            -0.02
+          ]
+        ],
+        "width": 0.03,
+        "depth": 0.018,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 24,
+        "sides": 8,
+        "profile": 0.7,
+        "closed": false
+      },
+      {
+        "name": "hem_tear_back",
+        "budget": 500,
+        "material": {
+          "color": "#A39E98",
+          "roughness": 0.96,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "hem_shreds",
+            "xz": [
+              0.0,
+              0.19
+            ],
+            "side": "back",
+            "offset": -0.003
+          },
+          [
+            0.0,
+            0.08,
+            0.07
+          ],
+          [
+            0.0,
+            0.05,
+            -0.04
+          ]
+        ],
+        "width": 0.034,
+        "depth": 0.02,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 22,
+        "sides": 8,
+        "profile": 0.7,
+        "closed": false
+      },
+      {
+        "name": "shoulder_fold_L",
+        "budget": 550,
+        "material": {
+          "color": "#BBB5AF",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.17,
+              1.43
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.22,
+              1.16
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.25,
+              0.88
+            ],
+            "side": "front",
+            "offset": 0.002
+          }
+        ],
+        "width": 0.018,
+        "depth": 0.014,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 22,
+        "sides": 8,
+        "profile": 0.72,
+        "closed": false
+      },
+      {
+        "name": "shoulder_fold_R",
+        "budget": 550,
+        "material": {
+          "color": "#BBB5AF",
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "profile": "fabric"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.17,
+              1.43
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.22,
+              1.16
+            ],
+            "side": "front",
+            "offset": 0.002
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.25,
+              0.88
+            ],
+            "side": "front",
+            "offset": 0.002
+          }
+        ],
+        "width": 0.018,
+        "depth": 0.014,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 22,
+        "sides": 8,
+        "profile": 0.72,
+        "closed": false
+      },
+      {
+        "name": "stain_drip",
+        "budget": 420,
+        "material": {
+          "color": "#5B463B",
+          "roughness": 0.9,
+          "metallic": 0.0,
+          "profile": "matte"
+        },
+        "points": [
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.02,
+              0.93
+            ],
+            "side": "front",
+            "offset": 0.004
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              -0.01,
+              0.78
+            ],
+            "side": "front",
+            "offset": 0.004
+          },
+          {
+            "surface": "shroud_shell",
+            "xz": [
+              0.02,
+              0.62
+            ],
+            "side": "front",
+            "offset": 0.004
+          }
+        ],
+        "width": 0.015,
+        "depth": 0.01,
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "steps": 20,
+        "sides": 6,
+        "profile": 0.7,
+        "closed": false
+      }
+    ],
+    "max_fit_distortion": 2.4,
+    "visibility_checks": [
+      {
+        "object": "eye_glow_L",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "eye_glow_R",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "mouth_void",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "neck_rope_loop",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "waist_rope_loop",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "hem_tear_back",
+        "view": "back",
+        "min_visible_fraction": 0.05
+      }
+    ],
+    "preview_checks": [
+      {
+        "view": "front",
+        "metric": "coverage",
+        "min": 0.18,
+        "max": 0.82
+      },
+      {
+        "view": "front",
+        "metric": "silhouette_symmetry",
+        "min": 0.42,
+        "max": 1.0
+      },
+      {
+        "view": "hero",
+        "metric": "contrast_std",
+        "min": 0.06,
+        "max": 1.0
+      },
+      {
+        "view": "hero",
+        "metric": "brightness_mean",
+        "min": 0.18,
+        "max": 0.62
+      },
+      {
+        "view": "front",
+        "metric": "brightness_mean",
+        "min": 0.2,
+        "max": 0.66
+      }
+    ],
+    "auto_repair": true
+  }
+}

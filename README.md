@@ -51,3 +51,7 @@ Use the optional components array (see examples/custom_tower.json) to override t
 ## Organic V0.2
 
 For soft characters, plush backpacks, curved accessories, and other organic assets, use the organic DSL instead of arranging many separate primitives. See [docs/ORGANIC.md](docs/ORGANIC.md) for constraints and examples. The native Blender stage imports the host GLB, unwraps per object, validates topology and adds fabric material to the BLEND after portable exports. Optional view-specific visibility gates check important features. Use inspect_design_quality to read evidence, not a fabricated aesthetic score.
+
+## V0.3 character quality path
+
+See [character modeling and quality contract](docs/CHARACTER_V03.md). Use organic version 2 for carved cavities, axial cloth profiles, paint fields and sampled full circumference wraps. Before build, inspect the design preflight. A technical pass is not artistic approval. Run the exact rejected V0.2 payload regression and the new character fixture. The new character is an experimental stylized prototype.
