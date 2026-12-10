@@ -40,7 +40,9 @@ def inspect_spatial_relations(spec: dict) -> dict:
 def generate_silhouette(spec: dict, view: str="front") -> str:
     """Get coarse AABB silhouette in front, side, or top view."""
     if view not in ("front","side","top"): raise ValueError("unknown view")
-    return plan_asset(spec)["silhouettes"][view]
+    planned=plan_asset(spec)
+    if not planned["silhouettes"]: raise ValueError("organic silhouettes require a completed render; use analyze_render")
+    return planned["silhouettes"][view]
 
 @mcp.tool()
 def build_model(spec: dict, attempts: int=3) -> dict:
@@ -56,7 +58,7 @@ def run_quality_gate(run_id: str) -> dict:
 def inspect_geometry(run_id: str) -> dict:
     """Inspect recorded actual Blender mesh topology and dimensions."""
     a=read_report(run_id)["attempts"][-1]
-    return {k:a.get(k) for k in ("objects","bounds","dimensions","triangles","surface_overlaps","defects","limitations")}
+    return {k:a.get(k) for k in ("objects","bounds","dimensions","triangles","surface_overlaps","organic","defects","limitations")}
 
 @mcp.tool()
 def analyze_render(run_id: str, view: str="hero") -> dict:

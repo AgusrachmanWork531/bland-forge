@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bland-forge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first procedural Blender asset pipeline for text-only agents"
 requires-python = ">=3.10"
 dependencies = []
@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 mcp = ["mcp>=1.12,<2"]
 analysis = ["numpy>=1.26,<3", "opencv-python-headless>=4.9,<5"]
+organic = ["numpy>=1.26,<3", "scipy>=1.11,<2", "scikit-image>=0.22,<1", "trimesh>=4.4,<5", "vtk>=9.3,<10"]
 semantic = ["open-clip-torch>=2.24,<4", "pillow>=10"]
 test = ["pytest>=8,<9"]
 

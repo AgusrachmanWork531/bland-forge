@@ -31,6 +31,7 @@ class AssetSpec:
     resolution: int = 384
     description: str = ""
     components: tuple = ()
+    organic: dict | None = None
 
     @classmethod
     def parse(cls, data):
@@ -57,7 +58,11 @@ class AssetSpec:
         if not isinstance(s.description, str) or len(s.description) > 2000:
             raise ValueError("description must be a string of at most 2000 characters")
         components = validate_components(s.components)
-        return cls(**{**asdict(s), "dimensions": dims, "components": components})
+        from .organic_spec import validate_organic
+        organic = validate_organic(s.organic,s.triangle_budget)
+        if organic is not None and components:
+            raise ValueError("choose organic or components, not both")
+        return cls(**{**asdict(s), "dimensions": dims, "components": components, "organic": organic})
 
     def to_dict(self):
         return asdict(self)
@@ -95,7 +100,7 @@ def validate_components(raw):
             raise ValueError("component needs center or anchor placement")
         segments=item.get("segments",12)
         rotated=item.get("rotation_y_90",False); contact=item.get("required_contact",True)
-        if type(segments) is not int or not 8<=segments<=32 or type(rotated) is not bool or type(contact) is not bool:
+        if type(segments) is not int or not 8<=segments<=64 or type(rotated) is not bool or type(contact) is not bool:
             raise ValueError("invalid segments, rotation or contact")
         if anchors and rotated:
             raise ValueError("anchor placement currently requires unrotated child")

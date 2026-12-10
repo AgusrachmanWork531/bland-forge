@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import replace
@@ -56,6 +57,14 @@ def preview_report(folder, names):
 
 def plan_asset(data):
     spec=AssetSpec.parse(data)
+    if spec.organic is not None:
+        cfg=spec.organic
+        entries=cfg["surfaces"]+cfg["details"]+cfg["sweeps"]
+        graph={x["name"]:x.get("anchor",{}).get("surface") for x in entries}
+        return {"spec":spec.to_dict(),"parts":entries,"spatial":{"graph":graph,"parts":len(entries),
+                 "allocated_triangles":sum(x["budget"] for x in entries),"contact_warnings":[],
+                 "method":"declarative organic plan; surface projection checked during build"},
+                "silhouettes":{},"limitations":["Use actual render metrics after build; organic plan has no AABB silhouette."]}
     parts=generate(spec)
     return {"spec":spec.to_dict(),"parts":[p.to_dict() for p in parts],
             "spatial":inspect_plan(parts,spec.dimensions),
@@ -90,6 +99,19 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
         atomic_json(folder/"spec.json",current.to_dict())
         cmd=[exe,"--background","--factory-startup","--python-exit-code","1","--python",str(worker),"--","--spec",str(folder/"spec.json"),"--out",str(folder)]
         try:
+            if current.organic is not None:
+                organic_cmd=[sys.executable,"-m","blandforge.organic_geometry","--spec",str(folder/"spec.json"),"--out",str(folder)]
+                with (folder/"organic.log").open("w") as log:
+                    op=subprocess.run(organic_cmd,stdout=log,stderr=subprocess.STDOUT,timeout=timeout,check=False)
+                organic_report=folder/"organic.json"
+                if op.returncode or not organic_report.is_file():
+                    evidence=json.loads(organic_report.read_text()) if organic_report.is_file() else {
+                        "passed":False,"defects":[{"code":"ORGANIC_EXECUTION","detail":(folder/"organic.log").read_text(errors="replace")[-4000:]}]}
+                    reports.append({"attempt":i+1,**evidence})
+                    break
+                if not json.loads(organic_report.read_text())["passed"]:
+                    reports.append({"attempt":i+1,**json.loads(organic_report.read_text())})
+                    break
             with (folder/"blender.log").open("w") as log:
                 p=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,timeout=timeout,check=False)
             if p.returncode:
@@ -101,7 +123,7 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
             break
         reports.append({"attempt":i+1,"detail":current.detail,**geo})
         if geo["passed"]:
-            names=["asset.blend","asset.fbx","asset.glb"]+(["hero.png","front.png","side.png","back.png","top.png"] if current.preview else [])
+            names=["asset.blend","asset.fbx","asset.glb"]+(["organic_source.glb","organic.json"] if current.organic is not None else [])+(["hero.png","front.png","side.png","back.png","top.png"] if current.preview else [])
             if all((folder/n).is_file() and (folder/n).stat().st_size for n in names):
                 preview=preview_report(folder,[n for n in names if n.endswith(".png")]) if current.preview else {"status":"not_requested"}
                 reports[-1]["preview_analysis"]=preview
@@ -115,7 +137,7 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
                 reports[-1]["defects"].append({"code":"MISSING_OUTPUT","detail":"export or preview missing"})
             break
         # Only automatic repair currently implemented: reduce complexity on budget failure.
-        if {d["code"] for d in geo["defects"]}=={"TRIANGLE_BUDGET"} and current.detail>0:
+        if current.organic is None and {d["code"] for d in geo["defects"]}=={"TRIANGLE_BUDGET"} and current.detail>0:
             current=replace(current,detail=max(0,current.detail-.4))
         else:
             break

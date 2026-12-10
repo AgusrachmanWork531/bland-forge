@@ -60,7 +60,7 @@ def generate(spec):
     parts = []
     # Shapes use normalized envelope and are subsequently fit to requested XYZ.
     bevel = .045 if spec.style == "stylized" else .008
-    segments = 16 if spec.detail >= .65 else 12 if spec.detail >= .3 else 8
+    segments = 32 if spec.detail >= .9 else 16 if spec.detail >= .65 else 12 if spec.detail >= .3 else 8
     def add(name, shape, center, size, col=0, parent=None, rot=(0,0,0), b=None, metal=0, rough=.65, contact=True):
         p = Part(name,shape,center,size,colors[col] if isinstance(col,int) else col,parent,rot,
                  bevel if b is None and shape=="box" else (b or 0),segments,metal,rough,contact)
@@ -161,7 +161,7 @@ def generate_custom(spec):
                 raise ValueError("anchor placement currently requires unrotated parent")
             center=attach_center(parent,c["parent_anchor"],size,c["child_anchor"],c["offset"])
         # Detail reduction also applies to custom primitives for bounded retry.
-        segments=min(c["segments"],16 if spec.detail>=.65 else 12 if spec.detail>=.3 else 8)
+        segments=min(c["segments"],64 if spec.detail>=.9 else 32 if spec.detail>=.65 else 16 if spec.detail>=.3 else 8)
         p=Part(c["name"],c["shape"],center,size,c["color"],c["parent"],
                (0,math.pi/2,0) if c["rotation_y_90"] else (0,0,0),
                c["bevel"],segments,c["metallic"],c["roughness"],c["required_contact"])

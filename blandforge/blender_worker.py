@@ -74,6 +74,52 @@ def create_part(p,detail):
         bpy.ops.object.modifier_apply(modifier=m.name)
     return o
 
+def import_organic(spec,out):
+    source=out/"organic_source.glb"
+    evidence=json.loads((out/"organic.json").read_text())
+    if not evidence["passed"]: raise RuntimeError("organic geometry did not pass host QA")
+    if "FINISHED" not in bpy.ops.import_scene.gltf(filepath=str(source)):
+        raise RuntimeError("organic GLB import failed")
+    objects=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+    # Imported node names are the stable contract between the host and Blender.
+    if {o.name for o in objects}!=set(evidence["objects"]):
+        raise RuntimeError("organic object names changed on import")
+    for o in objects:
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True); bpy.context.view_layer.objects.active=o
+        # Make transforms explicit and use a deterministic local unwrap. This is not an atlas.
+        bpy.ops.object.transform_apply(location=False,rotation=True,scale=True)
+        for face in o.data.polygons: face.use_smooth=True
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.015)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    return objects,evidence
+
+def apply_fabric(objects,spec):
+    profiles={x["name"]:x["material"]["profile"] for x in spec.organic["surfaces"]+spec.organic["details"]+spec.organic["sweeps"]}
+    for o in objects:
+        profile=profiles[o.name]
+        if profile not in ("plush","fabric"): continue
+        for m in o.data.materials:
+            if m is None or not m.use_nodes: continue
+            nodes=m.node_tree.nodes; links=m.node_tree.links
+            bs=next((n for n in nodes if n.type=="BSDF_PRINCIPLED"),None)
+            if bs is None: continue
+            if "Sheen Weight" in bs.inputs: bs.inputs["Sheen Weight"].default_value=.35 if profile=="plush" else .18
+            coord=nodes.new("ShaderNodeTexCoord")
+            noise=nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value=170
+            noise.inputs["Detail"].default_value=2
+            bump=nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value=.16
+            bump.inputs["Distance"].default_value=.00035
+            links.new(coord.outputs["Generated"],noise.inputs["Vector"])
+            links.new(noise.outputs["Fac"],bump.inputs["Height"])
+            links.new(bump.outputs["Normal"],bs.inputs["Normal"])
+            m["blandforge_profile"]=profile
+    bpy.context.preferences.filepaths.save_version=0
+
 def mesh_stats(o):
     mesh=o.data
     mesh.calc_loop_triangles()
@@ -203,16 +249,30 @@ def main():
     spec=AssetSpec.parse(json.loads(args.spec.read_text()))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system="METRIC"
-    parts=generate(spec)
-    plan=inspect_plan(parts,spec.dimensions)
-    objects=[create_part(p,spec.detail) for p in parts]
-    report=qa(objects,spec,plan)
-    report["silhouettes"]={name:silhouette(parts,axes) for name,axes in [("front",(0,2)),("side",(1,2)),("top",(0,1))]}
+    if spec.organic is not None:
+        objects,evidence=import_organic(spec,out)
+        cfg=spec.organic
+        plan={"graph":{x["name"]:x.get("anchor",{}).get("surface") for x in cfg["surfaces"]+cfg["details"]+cfg["sweeps"]},
+              "contact_warnings":[],"method":"host implicit projection; unanchored contact not certified"}
+        report=qa(objects,spec,plan)
+        report["organic"]=evidence
+        report["silhouettes"]={}
+        report["limitations"].append("Organic UVs are per-object smart projections; procedural fabric is native BLEND only.")
+    else:
+        parts=generate(spec)
+        plan=inspect_plan(parts,spec.dimensions)
+        objects=[create_part(p,spec.detail) for p in parts]
+        report=qa(objects,spec,plan)
+        report["silhouettes"]={name:silhouette(parts,axes) for name,axes in [("front",(0,2)),("side",(1,2)),("top",(0,1))]}
     write_json(out/"geometry.json",report)
     if not report["passed"]:
         return
     # Save and export before adding presentation-only lights/cameras.
     export(objects,out)
+    if spec.organic is not None:
+        # Keep portable FBX/GLB materials separate from native procedural fabric.
+        apply_fabric(objects,spec)
+        bpy.ops.wm.save_as_mainfile(filepath=str(out/"asset.blend"))
     if spec.preview: render_views(objects,spec,out)
 
 if __name__=="__main__":
