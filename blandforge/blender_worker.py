@@ -64,6 +64,8 @@ def create_part(p,detail):
         for face in o.data.polygons:
             face.use_smooth=(p.shape=="sphere" or abs(face.normal.z)<.99)
     if p.shape=="box":
+        if hasattr(o.data,"use_auto_smooth"):
+            o.data.use_auto_smooth=True
         m=o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
         m.keep_sharp=True
     # Bake modifiers into mesh so inspection and exported geometry agree.

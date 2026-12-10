@@ -93,7 +93,7 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
             with (folder/"blender.log").open("w") as log:
                 p=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,timeout=timeout,check=False)
             if p.returncode:
-                reports.append({"attempt":i+1,"passed":False,"defects":[{"code":"BLENDER_EXIT","detail":p.returncode}]})
+                reports.append({"attempt":i+1,"passed":False,"defects":[{"code":"BLENDER_EXIT","detail":{"exit_code":p.returncode,"log_tail":(folder/"blender.log").read_text(errors="replace")[-4000:]}}]})
                 break
             geo=json.loads((folder/"geometry.json").read_text())
         except (subprocess.TimeoutExpired,OSError,ValueError) as e:
