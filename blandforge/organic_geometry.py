@@ -33,15 +33,47 @@ def smooth_min(a,b,k):
 class Field:
     def __init__(self,surface):
         self.spec=surface
-        self.lobes=[(np.array(x["center"]),np.array(x["radii"]),x["power"],rotation(x["rotation"]),rgb(x["color"])) for x in surface["lobes"]]
+        self.lobes=[self.lobe(x) for x in surface.get("lobes",[])]
+        self.cutters=[(self.lobe(x),x["blend"]) for x in surface.get("cutters",[])]
+        self.paint=[(np.array(x["center"]),np.array(x["radii"]),rgb(x["color"]),x["strength"]) for x in surface.get("paint",[])]
+        self.loft=surface.get("loft")
+        if self.loft:
+            self.levels=np.asarray(self.loft["levels"])
+            z,rx,ry,cx,cy=self.levels.T
+            amp=self.loft["amplitude"]
+            self.lo=np.array([min(cx-rx*(1+amp)),min(cy-ry*(1+amp)),z[0]])-.035
+            self.hi=np.array([max(cx+rx*(1+amp)),max(cy+ry*(1+amp)),z[-1]])+.035
+            return
         # Conservative world bounds plus accumulation of blend expansion and grid padding.
         centers=np.array([x[0] for x in self.lobes])
         ext=np.array([np.abs(x[3])@x[1] for x in self.lobes])
         margin=surface["blend"]*max(1,len(self.lobes))*.5+.025
         self.lo=np.min(centers-ext,axis=0)-margin
         self.hi=np.max(centers+ext,axis=0)+margin
+    @staticmethod
+    def lobe(x):
+        return (np.array(x["center"]),np.array(x["radii"]),x["power"],rotation(x["rotation"]),rgb(x["color"]))
+    @staticmethod
+    def distance(p,lobe):
+        center,radii,power,rot,_=lobe
+        q=np.abs(((p-center)@rot)/radii)
+        return (np.sum(q**power,axis=-1)**(1/power)-1)*min(radii)
+    def loft_field(self,p):
+        z=p[...,2]; levels=self.levels; zs=levels[:,0]
+        rx,ry,cx,cy=[np.interp(z,zs,levels[:,i]) for i in range(1,5)]
+        x=(p[...,0]-cx)/rx; y=(p[...,1]-cy)/ry
+        theta=np.arctan2(y,x)
+        a=self.loft["amplitude"]; n=self.loft["folds"]; twist=self.loft["twist"]
+        # Circumferential gathered folds with a gentle nonuniform longitudinal drift.
+        wave=(.72*np.cos(n*theta+twist*z)+.28*np.cos((n+3)*theta-1.7*twist*z))
+        radius=1+a*wave if n else 1
+        side=(np.hypot(x,y)-radius)*np.minimum(rx,ry)
+        return np.maximum(side,np.maximum(zs[0]-z,z-zs[-1]))
     def evaluate(self,p,colors=False):
-        d=None; c=None; k=self.spec["blend"]
+        p=np.asarray(p)
+        d=self.loft_field(p) if self.loft else None
+        c=np.broadcast_to(rgb(self.spec["material"]["color"]),(*d.shape,3)).copy() if colors and d is not None else None
+        k=self.spec["blend"]
         for center,radii,power,rot,col in self.lobes:
             q=np.abs(((p-center)@rot)/radii)
             v=(np.sum(q**power,axis=-1)**(1/power)-1)*min(radii)
@@ -51,7 +83,31 @@ class Field:
             else:
                 d,h=smooth_min(d,v,k)
                 if colors: c=c*h[...,None]+col*(1-h[...,None])
+        for cutter,blend in self.cutters:
+            # max(base,-cutter), with smooth blending. Color tracks cut surface.
+            neg,h=smooth_min(-d,self.distance(p,cutter),blend)
+            d=-neg
+            if colors: c=c*h[...,None]+cutter[-1]*(1-h[...,None])
+        if colors:
+            for center,radii,col,strength in self.paint:
+                weight=np.exp(-.5*np.sum(((p-center)/radii)**2,axis=-1))*strength
+                c=c*(1-weight[...,None])+col*weight[...,None]
         return (d,c) if colors else d
+    def radial(self,center,z,angle,offset):
+        direction=np.array([np.cos(angle),np.sin(angle),0.])
+        origin=np.array([center[0],center[1],z])
+        if self.evaluate(origin)>=0: raise ValueError("wrap origin outside target")
+        extent=float(np.linalg.norm(self.hi-self.lo))*2
+        radii=np.linspace(0,extent,257)
+        values=self.evaluate(origin+radii[:,None]*direction)
+        ix=np.flatnonzero(values>=0)
+        if not len(ix): raise ValueError("wrap ray failed to exit target")
+        j=int(ix[0]); a,b=radii[j-1],radii[j]
+        for _ in range(18):
+            mid=(a+b)/2
+            if self.evaluate(origin+mid*direction)<0: a=mid
+            else: b=mid
+        return origin+((a+b)/2+offset)*direction
     def project(self,xz,side,offset):
         x,z=xz
         y=np.linspace(self.lo[1],self.hi[1],2049)
@@ -111,7 +167,8 @@ def implicit(field,resolution,budget):
                  "residual_note":"normalized approximate implicit field residual, not Hausdorff distance"}
 
 def sphere(center,radii,rot,budget):
-    sub=3 if budget>=1280 else 2 if budget>=320 else 1
+    sub=0
+    while sub<5 and 20*4**sub<budget: sub+=1
     m=trimesh.creation.icosphere(subdivisions=sub,radius=1)
     m.vertices=(m.vertices*np.array(radii))@rot.T+center
     return decimate(m,budget)
@@ -122,8 +179,16 @@ def resolve(point,fields):
     return np.array(point),None
 
 def sweep(spec,fields):
-    pts=np.array([resolve(p,fields)[0] for p in spec["points"]],dtype=float)
     closed=spec["closed"]
+    sides=spec["sides"]; steps=min(spec["steps"],spec["budget"]//(2*sides))
+    if steps<4: raise ValueError("sweep triangle budget too small")
+    if "wrap" in spec:
+        w=spec["wrap"]; field=fields[w["surface"]]
+        angles=np.linspace(0,2*np.pi,steps,endpoint=False)
+        centers=np.array([field.radial(w["center"],w["z"]+w["tilt"]*np.cos(a),a,w["offset"]) for a in angles])
+        tangents=[unit(x) for x in np.roll(centers,-1,axis=0)-np.roll(centers,1,axis=0)]
+        return sweep_mesh(spec,centers,tangents,steps,sides,closed)
+    pts=np.array([resolve(p,fields)[0] for p in spec["points"]],dtype=float)
     if closed and np.linalg.norm(pts[-1]-pts[0])>1e-8: pts=np.vstack([pts,pts[0]])
     distances=np.linalg.norm(np.diff(pts,axis=0),axis=1)
     if np.any(distances<1e-8): raise ValueError("duplicate adjacent sweep points")
@@ -133,6 +198,9 @@ def sweep(spec,fields):
     if steps<4: raise ValueError("sweep triangle budget too small")
     times=np.linspace(0,1,steps,endpoint=not closed); centers=spline(times)
     tangents=[unit(x) for x in spline(times,1)]
+    return sweep_mesh(spec,centers,tangents,steps,sides,closed)
+
+def sweep_mesh(spec,centers,tangents,steps,sides,closed):
     # Use projected reference axis and sign continuity, with deterministic fallback at poles.
     frames=[]; previous=None; axis=unit(spec["axis"])
     for tangent in tangents:
@@ -188,6 +256,13 @@ def generate_geometry(spec):
         items[d["name"]]=(m,d,np.broadcast_to(rgb(d["material"]["color"]),(len(m.vertices),3)))
     for s in cfg["sweeps"]:
         m=sweep(s,fields)
+        if "wrap" in s:
+            w=s["wrap"]; target=fields[w["surface"]]
+            # Inspect all ring vertices and edge midpoints before fit; negative means inside.
+            samples=np.vstack([m.vertices,m.vertices[m.edges_unique].mean(axis=1)])
+            f=target.evaluate(samples)
+            frac=float(np.mean(f<-.0005))
+            metrics[s["name"]]={"inside_fraction":frac,"max_inside_fraction":w["max_inside_fraction"]}
         items[s["name"]]=(m,s,np.broadcast_to(rgb(s["material"]["color"]),(len(m.vertices),3)))
     lo=np.min([m.bounds[0] for m,_,_ in items.values()],axis=0)
     hi=np.max([m.bounds[1] for m,_,_ in items.values()],axis=0)
@@ -206,6 +281,8 @@ def generate_geometry(spec):
                         (data["components"]==1,"DISCONNECTED"),(data["degenerate_faces"]==0,"DEGENERATE"),
                         (data["triangles"]<=s["budget"],"PART_BUDGET")]:
             if not ok: report["defects"].append({"code":code,"detail":key})
+        if "inside_fraction" in data and data["inside_fraction"]>data["max_inside_fraction"]:
+            report["defects"].append({"code":"WRAP_PENETRATION","detail":key})
         if "field_residual_p99" in data and data["field_residual_p99"]>s["max_error"]:
             report["defects"].append({"code":"SURFACE_ERROR","detail":key})
     report["triangles"]=sum(d["triangles"] for d in report["objects"].values())
@@ -225,6 +302,8 @@ def export_glb(items,path):
             mat=items[mesh["name"]][1]["material"]
             tree["materials"].append({"name":mesh["name"]+"_material","pbrMetallicRoughness":{
                 "baseColorFactor":[1,1,1,1],"roughnessFactor":mat["roughness"],"metallicFactor":mat["metallic"]}})
+            if mat.get("emission_strength",0)>0:
+                tree["materials"][-1]["emissiveFactor"]=(rgb(mat["emission"])*mat["emission_strength"]).tolist()
             for p in mesh["primitives"]: p["material"]=i
     path.write_bytes(trimesh.exchange.gltf.export_glb(scene,include_normals=True,tree_postprocessor=post))
     loaded=trimesh.load(path,force="scene",process=False)

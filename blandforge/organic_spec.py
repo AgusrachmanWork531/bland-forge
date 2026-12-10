@@ -42,18 +42,20 @@ def seq(x,lo,hi):
     return x
 
 def material(x):
-    x=obj(x,("color","roughness","metallic","profile"),("color",))
+    x=obj(x,("color","roughness","metallic","profile","emission","emission_strength"),("color",))
     profile=x.get("profile","matte")
     if profile not in ("matte","plush","fabric","gloss","metal"):
         raise ValueError("unknown material profile")
     return {"color":color(x["color"]),"roughness":num(x.get("roughness",.8),0,1),
-            "metallic":num(x.get("metallic",0),0,1),"profile":profile}
+            "metallic":num(x.get("metallic",0),0,1),"profile":profile,
+            "emission":color(x.get("emission","#000000")),
+            "emission_strength":num(x.get("emission_strength",0),0,1)}
 
 def validate_organic(data,budget):
     if data is None: return None
-    data=obj(data,("version","resolution","surfaces","details","sweeps","max_fit_distortion","visibility_checks","preview_checks","auto_repair"),
+    data=obj(data,("version","resolution","surfaces","details","sweeps","max_fit_distortion","visibility_checks","preview_checks","auto_repair","render_profile","requirements"),
              ("surfaces",))
-    version=integer(data.get("version",1),1,1)
+    version=integer(data.get("version",1),1,2)
     resolution=integer(data.get("resolution",112),48,160)
     result={"version":version,"resolution":resolution,"surfaces":[],"details":[],"sweeps":[],
             "max_fit_distortion":num(data.get("max_fit_distortion",3),1,10)}
@@ -68,18 +70,48 @@ def validate_organic(data,budget):
         allocated+=b
         return {"name":n,"budget":b,"material":material(item["material"])}
     for item in seq(data["surfaces"],1,12):
-        out=common(item,("lobes","blend","max_error"),("lobes",))
+        out=common(item,("lobes","blend","max_error","cutters","loft","paint"),())
+        if ("lobes" in item)==("loft" in item):
+            raise ValueError("surface requires exactly one of lobes or loft")
+        if version==1 and any(k in item for k in ("cutters","loft","paint")):
+            raise ValueError("advanced surface fields require organic version 2")
         out["blend"]=num(item.get("blend",.035),.001,2)
         out["max_error"]=num(item.get("max_error",.025),.001,.2)
         lobes=[]
-        for lobe in seq(item["lobes"],1,16):
+        for lobe in seq(item.get("lobes",[]),0,32):
             lobe=obj(lobe,("center","radii","power","rotation","color"),("center","radii"))
             lobes.append({"center":vector(lobe["center"],3,-10,10),
                           "radii":vector(lobe["radii"],3,.01,10),
                           "power":num(lobe.get("power",2),1.5,6),
                           "rotation":vector(lobe.get("rotation",[0,0,0]),3,-360,360),
                           "color":color(lobe.get("color",out["material"]["color"]))})
-        out["lobes"]=lobes
+        if "lobes" in item:
+            if not lobes: raise ValueError("empty lobes")
+            out["lobes"]=lobes
+        if "loft" in item:
+            loft=obj(item["loft"],("levels","folds","amplitude","twist"),("levels",))
+            levels=[vector(x,5,-10,10) for x in seq(loft["levels"],3,48)]
+            if any(x[1]<.008 or x[2]<.008 for x in levels) or any(a[0]>=b[0] for a,b in zip(levels,levels[1:])):
+                raise ValueError("loft levels [z,rx,ry,cx,cy] require increasing z and positive radii")
+            out["loft"]={"levels":levels,"folds":integer(loft.get("folds",8),0,32),
+                         "amplitude":num(loft.get("amplitude",.06),0,.22),
+                         "twist":num(loft.get("twist",1.1),-10,10)}
+        if "cutters" in item:
+            cuts=[]
+            for c in seq(item["cutters"],0,24):
+                c=obj(c,("center","radii","rotation","power","blend","color"),("center","radii"))
+                cuts.append({"center":vector(c["center"],3,-10,10),"radii":vector(c["radii"],3,.005,10),
+                             "rotation":vector(c.get("rotation",[0,0,0]),3,-360,360),
+                             "power":num(c.get("power",2),1.5,6),"blend":num(c.get("blend",.01),.001,.15),
+                             "color":color(c.get("color",out["material"]["color"]))})
+            out["cutters"]=cuts
+        if "paint" in item:
+            paints=[]
+            for p in seq(item["paint"],0,24):
+                p=obj(p,("center","radii","color","strength"),("center","radii","color"))
+                paints.append({"center":vector(p["center"],3,-10,10),"radii":vector(p["radii"],3,.005,10),
+                               "color":color(p["color"]),"strength":num(p.get("strength",.7),0,1)})
+            out["paint"]=paints
         result["surfaces"].append(out); surface_names.add(out["name"])
     def projection(v):
         v=obj(v,("surface","xz","side","offset"),("surface","xz"))
@@ -96,15 +128,29 @@ def validate_organic(data,budget):
         else: out["center"]=vector(item["center"],3,-10,10)
         result["details"].append(out)
     for item in seq(data.get("sweeps",[]),0,24):
-        out=common(item,("points","width","depth","axis","closed","steps","sides","profile"),("points","width","depth"))
+        out=common(item,("points","wrap","width","depth","axis","closed","steps","sides","profile"),("width","depth"))
+        if ("points" in item)==("wrap" in item):
+            raise ValueError("sweep requires exactly one of points or wrap")
+        if "wrap" in item and version!=2: raise ValueError("wrap requires version 2")
         points=[]
-        for p in seq(item["points"],3,48):
+        for p in seq(item.get("points",[]),0,48):
             points.append(projection(p) if isinstance(p,dict) else vector(p,3,-10,10))
-        out.update(points=points,width=num(item["width"],.002,2),depth=num(item["depth"],.002,2),
+        if "points" in item:
+            if len(points)<3: raise ValueError("sweep needs at least 3 points")
+            out["points"]=points
+        else:
+            w=obj(item["wrap"],("surface","z","center","offset","tilt","max_inside_fraction"),("surface","z","center"))
+            if w["surface"] not in surface_names: raise ValueError("unknown wrap surface")
+            out["wrap"]={"surface":w["surface"],"z":num(w["z"],-10,10),
+                         "center":vector(w["center"],2,-10,10),"offset":num(w.get("offset",.01),0,.3),
+                         "tilt":num(w.get("tilt",0),-.15,.15),
+                         "max_inside_fraction":num(w.get("max_inside_fraction",.05),0,.5)}
+        out.update(width=num(item["width"],.002,2),depth=num(item["depth"],.002,2),
                    axis=vector(item.get("axis",[1,0,0]),3,-1,1),
                    steps=integer(item.get("steps",40),8,160),sides=integer(item.get("sides",12),6,48),
                    profile=num(item.get("profile",1),.45,1.5))
-        closed=item.get("closed",False)
+        closed=item.get("closed","wrap" in item)
+        if "wrap" in item and not closed: raise ValueError("wrap must be closed")
         if type(closed) is not bool or sum(v*v for v in out["axis"])<1e-8:
             raise ValueError("invalid sweep closed or axis")
         out["closed"]=closed
@@ -130,5 +176,14 @@ def validate_organic(data,budget):
     auto=data.get("auto_repair",False)
     if type(auto) is not bool: raise ValueError("auto_repair must be boolean")
     result["auto_repair"]=auto
+    profile=data.get("render_profile","legacy" if version==1 else "neutral")
+    if profile not in ("legacy","neutral","character","studio"):
+        raise ValueError("invalid render profile")
+    result["render_profile"]=profile
+    req=seq(data.get("requirements",[]),0,12)
+    supported={"carved_cavities","cloth_folds","surface_wrap","surface_paint","emission","neutral_review"}
+    if any(not isinstance(x,str) or x not in supported for x in req) or len(set(req))!=len(req):
+        raise ValueError("invalid or duplicate design requirement")
+    result["requirements"]=list(req)
     if allocated>budget: raise ValueError(f"allocated organic triangle budgets {allocated} exceed asset budget {budget}")
     return result
