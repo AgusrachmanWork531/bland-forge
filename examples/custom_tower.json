@@ -1,0 +1,137 @@
+{
+  "name": "courier-watchtower",
+  "category": "building",
+  "dimensions": [
+    4,
+    4,
+    7
+  ],
+  "description": "Custom modular watchtower with platform, roof and beacon.",
+  "triangle_budget": 6000,
+  "components": [
+    {
+      "name": "foundation",
+      "shape": "box",
+      "center": [
+        0,
+        0,
+        0.15
+      ],
+      "size": [
+        2,
+        2,
+        0.3
+      ],
+      "color": "#334B59",
+      "bevel": 0.04
+    },
+    {
+      "name": "pillar",
+      "shape": "box",
+      "parent": "foundation",
+      "parent_anchor": [
+        0,
+        0,
+        1
+      ],
+      "child_anchor": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        1,
+        1,
+        2.5
+      ],
+      "color": "#D89A53",
+      "bevel": 0.04
+    },
+    {
+      "name": "platform",
+      "shape": "box",
+      "parent": "pillar",
+      "parent_anchor": [
+        0,
+        0,
+        1
+      ],
+      "child_anchor": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        2,
+        2,
+        0.25
+      ],
+      "color": "#334B59",
+      "bevel": 0.03
+    },
+    {
+      "name": "cabin",
+      "shape": "box",
+      "parent": "platform",
+      "parent_anchor": [
+        0,
+        0,
+        1
+      ],
+      "child_anchor": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        1.7,
+        1.7,
+        1
+      ],
+      "color": "#F1D6A8",
+      "bevel": 0.04
+    },
+    {
+      "name": "roof",
+      "shape": "cone",
+      "parent": "cabin",
+      "parent_anchor": [
+        0,
+        0,
+        1
+      ],
+      "child_anchor": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        2,
+        2,
+        0.65
+      ],
+      "color": "#8B513C"
+    },
+    {
+      "name": "beacon",
+      "shape": "sphere",
+      "parent": "roof",
+      "parent_anchor": [
+        0,
+        0,
+        1
+      ],
+      "child_anchor": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "color": "#E87989"
+    }
+  ]
+}

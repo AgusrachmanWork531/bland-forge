@@ -1,0 +1,22 @@
+{
+  "name": "pocong_v04",
+  "category": "prop",
+  "style": "stylized",
+  "dimensions": [0.62, 0.46, 1.78],
+  "palette": "cool",
+  "seed": 7,
+  "triangle_budget": 38000,
+  "detail": 0.75,
+  "preview": true,
+  "resolution": 512,
+  "description": "Indonesian pocong: a bound upright figure in a pale burial shroud with gathered cloth and cloth bindings, a sunken face with hollow eyes, and faintly glowing eyes.",
+  "archetype": "shrouded_figure",
+  "archetype_options": {
+    "bindings": 3,
+    "gather": 0.8,
+    "eye_glow": 0.3,
+    "face": "sunken",
+    "knot": true,
+    "soil": 0.45
+  }
+}

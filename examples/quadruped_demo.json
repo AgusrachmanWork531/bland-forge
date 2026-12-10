@@ -1,0 +1,15 @@
+{
+  "name": "quadruped_demo",
+  "category": "animal",
+  "style": "stylized",
+  "dimensions": [0.45, 1.10, 0.70],
+  "palette": "forest",
+  "seed": 11,
+  "triangle_budget": 18000,
+  "detail": 0.6,
+  "preview": true,
+  "resolution": 448,
+  "description": "a stocky four-legged creature with round ears and a short muzzle",
+  "archetype": "quadruped",
+  "archetype_options": {"build": "stocky", "leg_length": 0.45, "muzzle": 0.5, "ears": "round"}
+}

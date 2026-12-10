@@ -1,0 +1,12 @@
+{
+  "name": "courier-hq",
+  "category": "building",
+  "dimensions": [
+    8,
+    6,
+    5
+  ],
+  "palette": "warm",
+  "triangle_budget": 6000,
+  "description": "Stylized city courier headquarters with contrasting windows and a welcoming entry."
+}

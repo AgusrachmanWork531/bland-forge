@@ -1,0 +1,58 @@
+{
+  "name": "pocong-negative-minimal",
+  "category": "prop",
+  "description": "A terrifying pocong ghost wrapped in an aged burial shroud with a tall hooded silhouette, dirty pale cloth, sunken face, hollow glowing eyes, torn mouth cavity, rope bindings at the head, neck and waist, ragged lower hem and eerie horror presence.",
+  "dimensions": [
+    0.75,
+    0.55,
+    1.95
+  ],
+  "triangle_budget": 33000,
+  "preview": false,
+  "organic": {
+    "version": 1,
+    "surfaces": [
+      {
+        "name": "shroud_shell",
+        "budget": 16000,
+        "material": {
+          "color": "#D6D4CF",
+          "profile": "fabric"
+        },
+        "lobes": [
+          {
+            "center": [
+              0,
+              0,
+              0.95
+            ],
+            "radii": [
+              0.3,
+              0.22,
+              0.95
+            ]
+          }
+        ]
+      }
+    ],
+    "details": [
+      {
+        "name": "eye_socket_L",
+        "budget": 560,
+        "material": {
+          "color": "#161616"
+        },
+        "center": [
+          -0.1,
+          -0.2,
+          1.63
+        ],
+        "radii": [
+          0.065,
+          0.026,
+          0.045
+        ]
+      }
+    ]
+  }
+}
