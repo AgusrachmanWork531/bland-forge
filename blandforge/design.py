@@ -53,6 +53,8 @@ def graph(parts):
     return {p.name: p.parent for p in parts}
 
 def generate(spec):
+    if spec.components:
+        return generate_custom(spec)
     colors = PALETTES[spec.palette]
     rng = random.Random(spec.seed)
     parts = []
@@ -147,3 +149,22 @@ def fit(parts, dimensions):
                            size=tuple(p.size[i]*local_scale[i] for i in range(3)),
                            bevel=p.bevel*min(scale)))
     return out
+
+def generate_custom(spec):
+    parts=[]; by={}
+    for c in spec.components:
+        size=c["size"]
+        center=c.get("center")
+        if center is None:
+            parent=by[c["parent"]]
+            if any(parent.rotation):
+                raise ValueError("anchor placement currently requires unrotated parent")
+            center=attach_center(parent,c["parent_anchor"],size,c["child_anchor"],c["offset"])
+        # Detail reduction also applies to custom primitives for bounded retry.
+        segments=min(c["segments"],16 if spec.detail>=.65 else 12 if spec.detail>=.3 else 8)
+        p=Part(c["name"],c["shape"],center,size,c["color"],c["parent"],
+               (0,math.pi/2,0) if c["rotation_y_90"] else (0,0,0),
+               c["bevel"],segments,c["metallic"],c["roughness"],c["required_contact"])
+        parts.append(p); by[p.name]=p
+    graph(parts)
+    return fit(parts,spec.dimensions)

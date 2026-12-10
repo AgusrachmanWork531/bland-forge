@@ -30,6 +30,7 @@ class AssetSpec:
     preview: bool = True
     resolution: int = 384
     description: str = ""
+    components: tuple = ()
 
     @classmethod
     def parse(cls, data):
@@ -55,7 +56,56 @@ class AssetSpec:
             raise ValueError("invalid preview or resolution")
         if not isinstance(s.description, str) or len(s.description) > 2000:
             raise ValueError("description must be a string of at most 2000 characters")
-        return cls(**{**asdict(s), "dimensions": dims})
+        components = validate_components(s.components)
+        return cls(**{**asdict(s), "dimensions": dims, "components": components})
 
     def to_dict(self):
         return asdict(self)
+
+def validate_components(raw):
+    """Bound custom component plans; positions and sizes use arbitrary consistent design units."""
+    if not isinstance(raw,(list,tuple)) or len(raw)>128:
+        raise ValueError("components must be an array with at most 128 entries")
+    allowed={"name","shape","center","size","color","parent","parent_anchor","child_anchor","offset","rotation_y_90","bevel","segments","metallic","roughness","required_contact"}
+    def vec(value,field,lo,hi):
+        if not isinstance(value,(list,tuple)) or len(value)!=3:
+            raise ValueError(f"{field} must have 3 numbers")
+        return tuple(number(x,field,lo,hi) for x in value)
+    seen=set(); result=[]
+    for item in raw:
+        if not isinstance(item,dict) or set(item)-allowed:
+            raise ValueError("unknown component fields")
+        name=item.get("name")
+        if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}",name) or name in seen:
+            raise ValueError("invalid or duplicate component name")
+        shape=item.get("shape")
+        if shape not in ("box","sphere","cylinder","cone"):
+            raise ValueError("unsupported primitive")
+        parent=item.get("parent")
+        if parent is not None and (not isinstance(parent,str) or parent not in seen):
+            raise ValueError("parent must be a preceding component")
+        color=item.get("color","#D89A53")
+        if not isinstance(color,str) or not re.fullmatch(r"#[0-9a-fA-F]{6}",color):
+            raise ValueError("invalid RGB hex")
+        center=item.get("center")
+        anchors="parent_anchor" in item or "child_anchor" in item
+        if anchors and (parent is None or center is not None or "parent_anchor" not in item or "child_anchor" not in item):
+            raise ValueError("anchor placement needs parent and both anchors, not center")
+        if not anchors and center is None:
+            raise ValueError("component needs center or anchor placement")
+        segments=item.get("segments",12)
+        rotated=item.get("rotation_y_90",False); contact=item.get("required_contact",True)
+        if type(segments) is not int or not 8<=segments<=32 or type(rotated) is not bool or type(contact) is not bool:
+            raise ValueError("invalid segments, rotation or contact")
+        if anchors and rotated:
+            raise ValueError("anchor placement currently requires unrotated child")
+        c={"name":name,"shape":shape,"size":vec(item.get("size"),"size",.01,100),"color":color.upper(),
+           "parent":parent,"rotation_y_90":rotated,"segments":segments,"required_contact":contact,
+           "bevel":number(item.get("bevel",0),"bevel",0,10),"metallic":number(item.get("metallic",0),"metallic",0,1),
+           "roughness":number(item.get("roughness",.65),"roughness",0,1)}
+        if anchors:
+            c.update(parent_anchor=vec(item["parent_anchor"],"parent_anchor",-1,1),child_anchor=vec(item["child_anchor"],"child_anchor",-1,1),offset=vec(item.get("offset",[0,0,0]),"offset",-100,100))
+        else:
+            c["center"]=vec(center,"center",-100,100)
+        seen.add(name); result.append(c)
+    return tuple(result)

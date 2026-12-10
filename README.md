@@ -43,3 +43,7 @@ See AGENTS.md, SOUL.md, and skills/. Copy/link selected skill directories to the
 - python -m blandforge.benchmark --preview: additionally renders all five views per asset.
 
 Supported categories: building, vehicle, tree, animal, furniture, prop, accessory. Supported styles: stylized, lowpoly. The supplied examples target a courier game. No arbitrary code execution endpoint, automatic Roblox publishing, or paid service.
+
+## Custom composition
+
+Use the optional components array (see examples/custom_tower.json) to override the built-in archetype. An agent can compose up to 128 named box, sphere, cylinder or cone parts with explicit centers or normalized parent/child anchors. The final assembly is scaled into the requested dimensions. Parent references must point to earlier components; anchor placement requires unrotated parent/child. No arbitrary Python is accepted through MCP. This is a flexible primitive assembly DSL, not a freeform sculpting engine.

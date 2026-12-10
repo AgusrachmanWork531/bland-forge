@@ -12,7 +12,7 @@ CI uses a Linux hosted runner and its distribution Blender package. The Mac Appl
 Compare front/side/top and hero with a style reference; verify silhouette, hierarchy, detail, material, lighting, texture, UV overlap, exact collisions, pivot and game camera readability. Use Roblox Studio checklist for real import and performance.
 
 ## Current limitations
-- Seven fixed parametric archetypes; no arbitrary organic sculpting, custom rig or layered clothing.
+- Seven starter archetypes plus custom primitive assembly; no arbitrary organic sculpting, custom rig or layered clothing.
 - Automatic repair is budget-only, not a general optimizer.
 - AABB relation warnings and BVH surface-overlap diagnostics are not exact contact or penetration proof.
 - OpenCLIP optional; no checkpoint is shipped and no calibration is performed.
