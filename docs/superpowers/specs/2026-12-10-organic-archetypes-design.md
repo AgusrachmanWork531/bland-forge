@@ -1,6 +1,6 @@
 # Organic archetypes
 
-Status: proposed, awaiting approval. Date: 2026-12-10.
+Status: approved 2026-12-10. Date: 2026-12-10.
 
 ## Intent
 
@@ -190,6 +190,13 @@ The same payload always produces the same organic block. Any jitter is drawn fro
 - `pocong_v04.json`, generated from `shrouded_figure`, as the acceptance demonstration that a
   short payload replaces 734 hand-authored lines. The v0.3 fixture stays untouched as a
   regression.
+
+  **The acceptance criterion is passing the gates, decided 2026-12-10.** v04 is not required to
+  beat v0.3 artistically. The measurable faults the v0.3 review named are still fixed by
+  construction — the face sits inside the cavity, eye cutters are slits, proportions are human,
+  gather peaks at the bindings — because those are geometry, not taste. Whether the result is
+  frightening remains the author's call at the end and is never certified here; `approval()`
+  still returns `production_ready: False`.
 - Existing assets must be unaffected: `jeep`, both capybaras and `pocong_v03` keep passing, and
   the benchmark's seven archetypes stay green.
 
