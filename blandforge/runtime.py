@@ -15,6 +15,7 @@ from .spec import AssetSpec
 from .design import generate
 from .spatial import inspect_plan, silhouette
 from .design_review import inspect_design, approval
+from .archetype import organic_source
 
 def locate_blender(explicit=None):
     candidate=explicit or os.environ.get("BLENDER_BIN") or shutil.which("blender")
@@ -92,12 +93,12 @@ def plan_asset(data):
         cfg=spec.organic
         entries=cfg["surfaces"]+cfg["details"]+cfg["sweeps"]
         graph={x["name"]:x.get("anchor",{}).get("surface") for x in entries}
-        return {"spec":spec.to_dict(),"design_preflight":design,"parts":entries,"spatial":{"graph":graph,"parts":len(entries),
+        return {"spec":spec.to_dict(),"design_preflight":design,"organic_source":organic_source(data),"parts":entries,"spatial":{"graph":graph,"parts":len(entries),
                  "allocated_triangles":sum(x["budget"] for x in entries),"contact_warnings":[],
                  "visibility_checks":cfg["visibility_checks"],"method":"declarative organic plan; surface projection checked during build"},
                 "silhouettes":{},"limitations":["Use actual render metrics after build; organic plan has no AABB silhouette."]}
     parts=generate(spec)
-    return {"spec":spec.to_dict(),"design_preflight":design,"parts":[p.to_dict() for p in parts],
+    return {"spec":spec.to_dict(),"design_preflight":design,"organic_source":organic_source(data),"parts":[p.to_dict() for p in parts],
             "spatial":inspect_plan(parts,spec.dimensions),
             "silhouettes":{n:silhouette(parts,a) for n,a in [("front",(0,2)),("side",(1,2)),("top",(0,1))]}}
 
@@ -128,7 +129,7 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
         report={"run_id":run.name,"passed":False,"workspace":str(run),
                 "attempts":[{"attempt":1,"passed":False,"defects":[{"code":"DESIGN_CAPABILITY_MISSING","detail":design["missing"]}]}],
                 "artifacts":{},"spec":spec.to_dict(),"effective_spec":spec.to_dict(),
-                "design_preflight":design,"approval":approval(design,False),
+                "design_preflight":design,"organic_source":organic_source(data),"approval":approval(design,False),
                 "certification":"blocked: design capability missing"}
         atomic_json(run/"report.json",report)
         remember(root,spec,report)
@@ -196,7 +197,7 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
         else:
             break
     passed=bool(artifacts) and reports[-1]["passed"]
-    report={"run_id":run.name,"passed":passed,"workspace":str(run),"attempts":reports,"artifacts":artifacts,"spec":spec.to_dict(),"effective_spec":current.to_dict(),"design_preflight":design,"approval":approval(design,passed),
+    report={"run_id":run.name,"passed":passed,"workspace":str(run),"attempts":reports,"artifacts":artifacts,"spec":spec.to_dict(),"effective_spec":current.to_dict(),"design_preflight":design,"organic_source":organic_source(data),"approval":approval(design,passed),
             "certification":"technical only; aesthetics and Roblox import not verified"}
     atomic_json(run/"report.json",report)
     remember(root,spec,report)

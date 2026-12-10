@@ -354,3 +354,19 @@ def test_source_says_authored_when_the_payload_carried_organic():
 
 def test_source_says_components_for_a_non_organic_asset():
     assert organic_source(load("jeep.json")) == "components"
+
+from blandforge.runtime import plan_asset, build_asset
+
+def test_plan_reports_an_expanded_archetype():
+    assert plan_asset(PAYLOAD)["organic_source"] == "archetype:quadruped"
+
+def test_plan_reports_an_authored_block():
+    assert plan_asset(load("pocong_v03.json"))["organic_source"] == "authored"
+
+def test_plan_reports_a_non_organic_asset():
+    assert plan_asset(load("jeep.json"))["organic_source"] == "components"
+
+def test_blocked_build_report_still_names_the_source(tmp_path):
+    # An author whose build is refused must still see which block was judged.
+    report = build_asset(load("pocong_negative.json"), workspace=tmp_path, blender="/nonexistent")
+    assert not report["passed"] and report["organic_source"] == "authored"
