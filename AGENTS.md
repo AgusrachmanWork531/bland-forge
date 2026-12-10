@@ -11,3 +11,7 @@ Use this repository as a procedural modeling toolset for text-only agents. Follo
 7. Report actual artifacts, test evidence, limits and remaining manual review.
 
 The installed Blender MCP is optional for interactive manual editing. Bland Forge's MCP works through isolated headless subprocesses, so the agent cannot execute arbitrary code through this server.
+
+## Organic quality path
+
+For soft stylized forms, prefer organic DSL (docs/ORGANIC.md and skills/organic-surface-modeling). Allocate per-part budgets, use surface anchors for facial details, continuous sweeps for straps, and declare visibility checks on critical features. Use inspect_design_quality after building. Treat failed residual/topology/visibility as targeted issues; preserve previously successful outputs. Do not equate metrics with artistic acceptance or engine-specific readiness.

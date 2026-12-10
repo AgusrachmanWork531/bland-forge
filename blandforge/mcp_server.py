@@ -58,7 +58,7 @@ def run_quality_gate(run_id: str) -> dict:
 def inspect_geometry(run_id: str) -> dict:
     """Inspect recorded actual Blender mesh topology and dimensions."""
     a=read_report(run_id)["attempts"][-1]
-    return {k:a.get(k) for k in ("objects","bounds","dimensions","triangles","surface_overlaps","organic","defects","limitations")}
+    return {k:a.get(k) for k in ("objects","bounds","dimensions","triangles","surface_overlaps","organic","visibility_checks","defects","limitations")}
 
 @mcp.tool()
 def analyze_render(run_id: str, view: str="hero") -> dict:
@@ -76,6 +76,17 @@ def analyze_render(run_id: str, view: str="hero") -> dict:
 def inspect_render_metrics(run_id: str) -> dict:
     """Read cached multi-view preview evidence; no image data returned."""
     return read_report(run_id)["attempts"][-1].get("preview_analysis",{"status":"not_run"})
+
+@mcp.tool()
+def inspect_design_quality(run_id: str) -> dict:
+    """Expose measured quality evidence without inventing an artistic score."""
+    r=read_report(run_id); a=r["attempts"][-1]
+    o=a.get("organic",{})
+    return {"run_id":run_id,"technical_pass":r["passed"],
+            "organic_quality":o.get("objects",{}),"fit_distortion":o.get("fit_distortion"),
+            "visibility_checks":a.get("visibility_checks",[]),
+            "render_analysis":a.get("preview_analysis",{"status":"not_run"}),
+            "artistic_status":"requires review","roblox_status":"requires Studio import and acceptance"}
 
 @mcp.tool()
 def evaluate_semantics(run_id: str, view: str="hero") -> dict:
@@ -113,6 +124,11 @@ def suggest_geometry_repair(run_id: str) -> dict:
             "UV_MATERIAL":"Create UV map and assign material to affected component.",
             "AABB_CONTACT":"Inspect assembly anchor and actual surface contact.",
             "BLENDER_EXIT":"Inspect local Blender log and installed version.",
+            "ORGANIC_EXECUTION":"Inspect host geometry log, dependencies or failed surface projection.",
+            "SURFACE_ERROR":"Increase this part's allocation within the total budget, adjust grid resolution or simplify its lobe design.",
+            "PART_BUDGET":"Reduce this component's detail; do not silently increase the asset budget.",
+            "DISCONNECTED":"Check overlap between organic lobes; repair the affected surface.",
+            "OCCLUDED_FEATURE":"Inspect the named part and view, then correct its surface offset or placement.",
             "EXECUTION":"Inspect runtime or timeout failure."}
     a=read_report(run_id)["attempts"][-1]
     return {"repairs":[{**d,"recommendation":advice.get(d["code"],"Inspect the reported failure.")} for d in a["defects"]]}

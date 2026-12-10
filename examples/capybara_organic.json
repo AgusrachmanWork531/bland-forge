@@ -1207,6 +1207,38 @@
         "sides": 6,
         "closed": true
       }
+    ],
+    "visibility_checks": [
+      {
+        "object": "eye_L",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "eye_R",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "nose",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "zipper_track",
+        "view": "front",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "padded_strap_L",
+        "view": "back",
+        "min_visible_fraction": 0.06
+      },
+      {
+        "object": "padded_strap_R",
+        "view": "back",
+        "min_visible_fraction": 0.06
+      }
     ]
   }
 }

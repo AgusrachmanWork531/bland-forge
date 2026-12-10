@@ -1,6 +1,6 @@
 # Bland Forge
 
-Local-first procedural Blender modeling and structured QA for text-only AI agents. The current 0.1 implementation provides seven starter archetypes and a headless asset pipeline; it does not certify aesthetic quality or Roblox compatibility.
+Local-first procedural Blender modeling and structured QA for text-only AI agents. The current 0.2 implementation provides seven starter archetypes and a headless asset pipeline; it does not certify aesthetic quality or Roblox compatibility.
 
 ## Quick start (macOS Apple Silicon / Linux)
 
@@ -47,3 +47,7 @@ Supported categories: building, vehicle, tree, animal, furniture, prop, accessor
 ## Custom composition
 
 Use the optional components array (see examples/custom_tower.json) to override the built-in archetype. An agent can compose up to 128 named box, sphere, cylinder or cone parts with explicit centers or normalized parent/child anchors. The final assembly is scaled into the requested dimensions. Parent references must point to earlier components; anchor placement requires unrotated parent/child. No arbitrary Python is accepted through MCP. This is a flexible primitive assembly DSL, not a freeform sculpting engine.
+
+## Organic V0.2
+
+For soft characters, plush backpacks, curved accessories, and other organic assets, use the organic DSL instead of arranging many separate primitives. See [docs/ORGANIC.md](docs/ORGANIC.md) for constraints and examples. The native Blender stage imports the host GLB, unwraps per object, validates topology and adds fabric material to the BLEND after portable exports. Optional view-specific visibility gates check important features. Use inspect_design_quality to read evidence, not a fabricated aesthetic score.

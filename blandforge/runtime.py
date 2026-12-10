@@ -63,7 +63,7 @@ def plan_asset(data):
         graph={x["name"]:x.get("anchor",{}).get("surface") for x in entries}
         return {"spec":spec.to_dict(),"parts":entries,"spatial":{"graph":graph,"parts":len(entries),
                  "allocated_triangles":sum(x["budget"] for x in entries),"contact_warnings":[],
-                 "method":"declarative organic plan; surface projection checked during build"},
+                 "visibility_checks":cfg["visibility_checks"],"method":"declarative organic plan; surface projection checked during build"},
                 "silhouettes":{},"limitations":["Use actual render metrics after build; organic plan has no AABB silhouette."]}
     parts=generate(spec)
     return {"spec":spec.to_dict(),"parts":[p.to_dict() for p in parts],

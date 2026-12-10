@@ -170,6 +170,42 @@ def inspect_surface_overlaps(objects,plan):
                 pairs.append({"a":a.name,"b":b.name,"intersecting_face_pairs":len(hits),"direct_parent_relation":related})
     return pairs
 
+def visibility_checks(objects,checks,spec):
+    """Orthographic vertex-sample visibility using actual mesh BVH.
+    Visibility is a deterministic proxy, not pixel-accurate coverage or aesthetic score.
+    """
+    if not checks: return []
+    bpy.context.view_layer.update()
+    vertices=[]; faces=[]; owners=[]; by={}
+    for o in objects:
+        v=[o.matrix_world@p.co for p in o.data.vertices]
+        by[o.name]=v
+        start=len(vertices); vertices.extend(v)
+        for f in o.data.polygons:
+            faces.append(tuple(start+i for i in f.vertices)); owners.append(o.name)
+    tree=BVHTree.FromPolygons(vertices,faces,all_triangles=False)
+    extent=max(spec.dimensions); epsilon=max(extent*1e-5,1e-7)
+    directions={"front":Vector((0,-1,0)),"back":Vector((0,1,0)),
+                "side":Vector((1,0,0)),"top":Vector((0,0,1)),
+                "hero":Vector((2,-3,1.3)).normalized()}
+    results=[]
+    for check in checks:
+        name=check["object"]; direction=directions[check["view"]]
+        v=by[name]
+        # Even deterministic vertex samples, bounded regardless of mesh density.
+        indices=range(0,len(v),max(1,math.ceil(len(v)/192)))
+        count=0; visible=0
+        for i in indices:
+            p=v[i]; count+=1
+            origin=p+direction*extent*4
+            hit,normal,face,distance=tree.ray_cast(origin,-direction,extent*4+epsilon)
+            if hit is not None and owners[face]==name and (hit-p).length<=epsilon*5:
+                visible+=1
+        fraction=visible/max(1,count)
+        results.append({**check,"sample_count":count,"visible_fraction":fraction,
+                        "passed":fraction>=check["min_visible_fraction"]})
+    return results
+
 def qa(objects,spec,plan):
     stats=[mesh_stats(o) for o in objects]
     low,high=world_bounds(objects)
@@ -256,6 +292,11 @@ def main():
               "contact_warnings":[],"method":"host implicit projection; unanchored contact not certified"}
         report=qa(objects,spec,plan)
         report["organic"]=evidence
+        report["visibility_checks"]=visibility_checks(objects,cfg["visibility_checks"],spec)
+        for check in report["visibility_checks"]:
+            if not check["passed"]:
+                report["defects"].append({"code":"OCCLUDED_FEATURE","detail":check})
+        report["passed"]=not report["defects"]
         report["silhouettes"]={}
         report["limitations"].append("Organic UVs are per-object smart projections; procedural fabric is native BLEND only.")
     else:

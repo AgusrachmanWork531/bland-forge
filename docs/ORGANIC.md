@@ -24,3 +24,5 @@ Without Blender:
 
     mkdir -p workspace/host
     python -m blandforge.organic_geometry --spec examples/capybara_organic.json --out workspace/host
+
+Optional visibility_checks entries name an existing object, view (front/back/side/top/hero) and min_visible_fraction. Blender tests up to 192 deterministic vertex samples per feature using a combined BVH. This is a vertex visibility proxy, not screen-area measurement or an aesthetic judgment. Declare only meaningful checks for the design.

@@ -51,7 +51,7 @@ def material(x):
 
 def validate_organic(data,budget):
     if data is None: return None
-    data=obj(data,("version","resolution","surfaces","details","sweeps","max_fit_distortion"),
+    data=obj(data,("version","resolution","surfaces","details","sweeps","max_fit_distortion","visibility_checks"),
              ("surfaces",))
     version=integer(data.get("version",1),1,1)
     resolution=integer(data.get("resolution",112),48,160)
@@ -109,5 +109,13 @@ def validate_organic(data,budget):
             raise ValueError("invalid sweep closed or axis")
         out["closed"]=closed
         result["sweeps"].append(out)
+    checks=[]
+    for check in seq(data.get("visibility_checks",[]),0,32):
+        check=obj(check,("object","view","min_visible_fraction"),("object","view"))
+        if check["object"] not in seen or check["view"] not in ("front","back","side","top","hero"):
+            raise ValueError("invalid visibility check")
+        checks.append({"object":check["object"],"view":check["view"],
+                       "min_visible_fraction":num(check.get("min_visible_fraction",.08),.01,1)})
+    result["visibility_checks"]=checks
     if allocated>budget: raise ValueError(f"allocated organic triangle budgets {allocated} exceed asset budget {budget}")
     return result
