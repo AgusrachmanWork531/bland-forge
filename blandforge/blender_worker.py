@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import shutil
 import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
@@ -15,6 +16,7 @@ from blandforge.design import generate
 from blandforge.spatial import inspect_plan, silhouette
 from blandforge.render_engine import pick_engine
 from blandforge.render_profile import render_profile
+from blandforge.exposure import brightness_band, solve_exposure
 
 def write_json(path,data):
     path.write_text(json.dumps(data,indent=2,allow_nan=False),encoding="utf-8")
@@ -252,6 +254,23 @@ def fit_camera_to_asset(camera,objects,padding=1.25):
     camera.location+=camera.matrix_world.to_quaternion()@local_center
     camera.data.ortho_scale=max(right-left,top-bottom)*padding
 
+PROBE_RESOLUTION=256
+
+def measure_brightness(path):
+    """Reproduce the preview gate's brightness_mean on the stored frame, inside Blender."""
+    import numpy as np
+    img=bpy.data.images.load(str(path),check_existing=False)
+    try:
+        img.colorspace_settings.name="Non-Color"
+        img.reload()
+        buf=np.empty(len(img.pixels),dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        a=buf.reshape(-1,4); mask=a[:,3]>127/255
+        if not mask.any(): return 0.0
+        return float((.299*a[mask,0]+.587*a[mask,1]+.114*a[mask,2]).mean())
+    finally:
+        bpy.data.images.remove(img)
+
 def render_views(objects,spec,out):
     scene=bpy.context.scene
     prop=scene.render.bl_rna.properties["engine"]
@@ -278,13 +297,37 @@ def render_views(objects,spec,out):
         light.data.energy=power; light.data.shape="DISK"; light.data.size=size
         light.rotation_euler=(Vector(target)-light.location).to_track_quat("-Z","Y").to_euler()
     views={"hero":(2*d,-3*d,1.8*d),"front":(0,-3*d,target[2]),"side":(3*d,0,target[2]),"back":(0,3*d,target[2]),"top":(0,0,3*d)}
-    for name,pos in views.items():
-        camera=camera_at(scene,target,pos,1.30*math.sqrt(sum(x*x for x in spec.dimensions)))
+    def shoot(name,path):
+        camera=camera_at(scene,target,views[name],1.30*math.sqrt(sum(x*x for x in spec.dimensions)))
         if spec.organic is not None: fit_camera_to_asset(camera,objects)
-        scene.render.filepath=str(out/(name+".png"))
+        scene.render.filepath=str(path)
         bpy.ops.render.render(write_still=True)
         scene.camera=None
         bpy.data.objects.remove(camera,do_unlink=True)
+    decision={"mode":"fixed","exposure":float(scene.view_settings.exposure)}
+    band=brightness_band(spec.organic["preview_checks"]) if spec.organic is not None else None
+    if band is not None:
+        checked=sorted({c["view"] for c in spec.organic["preview_checks"] if c["metric"]=="brightness_mean"})
+        probe=out/"exposure-probe"; probe.mkdir(exist_ok=True)
+        full=spec.resolution
+        scene.render.resolution_x=scene.render.resolution_y=min(full,PROBE_RESOLUTION)
+        def measure(value):
+            scene.view_settings.exposure=value
+            seen=[]
+            for name in checked:
+                path=probe/(name+".png"); shoot(name,path); seen.append(measure_brightness(path))
+            return min(seen),max(seen)
+        exposure,mode=solve_exposure(measure,cfg["exposure"],band)
+        scene.render.resolution_x=scene.render.resolution_y=full
+        scene.view_settings.exposure=exposure
+        shutil.rmtree(probe,ignore_errors=True)
+        decision={"mode":mode,"exposure":float(exposure),"nominal":cfg["exposure"],
+                  "band":[band[0],band[1]],"views":checked,"metric":"brightness_mean",
+                  "probe_resolution":min(full,PROBE_RESOLUTION),
+                  "limitation":"Exposure honours the declared band; it is not an aesthetic judgement."}
+    for name in views:
+        shoot(name,out/(name+".png"))
+    return decision
 
 def export(objects,out):
     bpy.ops.object.select_all(action="DESELECT")
@@ -337,7 +380,8 @@ def main():
         apply_fabric(objects,spec)
         bpy.ops.wm.save_as_mainfile(filepath=str(out/"asset.blend"))
     if spec.preview:
-        render_views(objects,spec,out)
+        report["preview"]=render_views(objects,spec,out)
+        write_json(out/"geometry.json",report)
         if spec.organic is not None and spec.organic["version"]==2:
             # Independent clay pass: same camera and illumination, no materials disguising shape.
             scene=bpy.context.scene

@@ -12,7 +12,13 @@ Organic version 2 adds:
 - Surface paint via bounded Gaussian color fields. This is vertex color, not baked dirt/normal maps.
 - Radial wraps at every cross-section sample, with a sampled inside-fraction gate. Offset is in design units; the field residual is approximate, not exact penetration depth.
 - Emission exported as glTF emissiveFactor; intensity is bounded to [0,1].
-- Neutral/character/studio/legacy exposure profiles and two clay views for v2.
+- Neutral/character/studio/legacy exposure profiles and two clay views for v2. When a spec
+  declares a brightness_mean band, the preview measures what it rendered with that same metric
+  and searches a bounded exposure range for a value inside the band, aiming just inside it so a
+  pale subject stays pale. A render already inside the band is left untouched. The search never
+  widens a band and never alters geometry or materials, and it stops at its own bounds, so a
+  subject it cannot rescue still fails the gate. geometry.json records the decision under
+  `preview`, with mode `nominal`, `adapted` or `bounded`.
 - Explicit capability requirements and limited text-intent heuristics. Missing capabilities stop a build before Blender. A successful technical build does not mean artistic or production approval.
 - Automatic targeted surface-error retry stays budget-bounded; other defects require explicit correction.
 
