@@ -109,11 +109,11 @@ def apply_fabric(objects,spec):
             if "Sheen Weight" in bs.inputs: bs.inputs["Sheen Weight"].default_value=.35 if profile=="plush" else .18
             coord=nodes.new("ShaderNodeTexCoord")
             noise=nodes.new("ShaderNodeTexNoise")
-            noise.inputs["Scale"].default_value=170
+            noise.inputs["Scale"].default_value=125
             noise.inputs["Detail"].default_value=2
             bump=nodes.new("ShaderNodeBump")
-            bump.inputs["Strength"].default_value=.16
-            bump.inputs["Distance"].default_value=.00035
+            bump.inputs["Strength"].default_value=.22
+            bump.inputs["Distance"].default_value=.0006
             links.new(coord.outputs["Generated"],noise.inputs["Vector"])
             links.new(noise.outputs["Fac"],bump.inputs["Height"])
             links.new(bump.outputs["Normal"],bs.inputs["Normal"])
@@ -239,6 +239,17 @@ def camera_at(scene,target,location,scale):
     scene.camera=camera
     return camera
 
+def fit_camera_to_asset(camera,objects,padding=1.25):
+    """Fit actual projected bounds, preserving orthographic orientation."""
+    bpy.context.view_layer.update()
+    inverse=camera.matrix_world.inverted()
+    points=[inverse@(o.matrix_world@v.co) for o in objects for v in o.data.vertices]
+    left,right=min(p.x for p in points),max(p.x for p in points)
+    bottom,top=min(p.y for p in points),max(p.y for p in points)
+    local_center=Vector(((left+right)/2,(bottom+top)/2,0))
+    camera.location+=camera.matrix_world.to_quaternion()@local_center
+    camera.data.ortho_scale=max(right-left,top-bottom)*padding
+
 def render_views(objects,spec,out):
     scene=bpy.context.scene
     scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,2,0) else "BLENDER_EEVEE"
@@ -246,6 +257,10 @@ def render_views(objects,spec,out):
     scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"
     scene.render.film_transparent=True
+    if spec.organic is not None:
+        scene.view_settings.view_transform="AgX"
+        scene.view_settings.exposure=-1.35
+        scene.view_settings.gamma=1.0
     if scene.world is None: scene.world=bpy.data.worlds.new("World")
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes.get("Background")
@@ -259,6 +274,7 @@ def render_views(objects,spec,out):
     views={"hero":(2*d,-3*d,1.8*d),"front":(0,-3*d,target[2]),"side":(3*d,0,target[2]),"back":(0,3*d,target[2]),"top":(0,0,3*d)}
     for name,pos in views.items():
         camera=camera_at(scene,target,pos,1.30*math.sqrt(sum(x*x for x in spec.dimensions)))
+        if spec.organic is not None: fit_camera_to_asset(camera,objects)
         scene.render.filepath=str(out/(name+".png"))
         bpy.ops.render.render(write_still=True)
         scene.camera=None

@@ -77,12 +77,17 @@ def decimate(mesh,budget):
     from vtk.util.numpy_support import numpy_to_vtk,numpy_to_vtkIdTypeArray,vtk_to_numpy
     points=vtk.vtkPoints(); points.SetData(numpy_to_vtk(np.ascontiguousarray(mesh.vertices),deep=True))
     p=vtk.vtkPolyData(); p.SetPoints(points)
-    packed=np.column_stack([np.full(len(mesh.faces),3),mesh.faces]).astype(np.int64)
-    cells=vtk.vtkCellArray(); cells.SetCells(len(mesh.faces),numpy_to_vtkIdTypeArray(packed.ravel(),deep=True)); p.SetPolys(cells)
+    connectivity=np.ascontiguousarray(mesh.faces,dtype=np.int64).ravel()
+    offsets=np.arange(0,len(connectivity)+1,3,dtype=np.int64)
+    cells=vtk.vtkCellArray()
+    cells.SetData(numpy_to_vtkIdTypeArray(offsets,deep=True),numpy_to_vtkIdTypeArray(connectivity,deep=True)); p.SetPolys(cells)
     d=vtk.vtkQuadricDecimation(); d.SetInputData(p); d.SetTargetReduction(1-budget/len(mesh.faces)); d.VolumePreservationOn(); d.Update()
     q=d.GetOutput()
     v=vtk_to_numpy(q.GetPoints().GetData()).copy()
-    f=vtk_to_numpy(q.GetPolys().GetData()).reshape(-1,4)[:,1:].copy()
+    polys=q.GetPolys()
+    if not np.all(np.diff(vtk_to_numpy(polys.GetOffsetsArray()))==3):
+        raise ValueError("decimator returned non-triangle faces")
+    f=vtk_to_numpy(polys.GetConnectivityArray()).reshape(-1,3).copy()
     return mesh_from(v,f)
 
 def implicit(field,resolution,budget):

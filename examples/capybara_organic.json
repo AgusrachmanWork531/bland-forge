@@ -1257,6 +1257,18 @@
         "view": "hero",
         "metric": "contrast_std",
         "min": 0.03
+      },
+      {
+        "view": "hero",
+        "metric": "brightness_mean",
+        "min": 0.3,
+        "max": 0.76
+      },
+      {
+        "view": "front",
+        "metric": "brightness_mean",
+        "min": 0.3,
+        "max": 0.76
       }
     ]
   }
