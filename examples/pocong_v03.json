@@ -1,0 +1,734 @@
+{
+  "name": "pocong-character-v03",
+  "category": "prop",
+  "style": "stylized",
+  "dimensions": [
+    0.62,
+    0.43,
+    1.95
+  ],
+  "palette": "cool",
+  "seed": 131,
+  "triangle_budget": 40000,
+  "detail": 1,
+  "preview": true,
+  "resolution": 768,
+  "description": "A terrifying Indonesian pocong character with a narrow human silhouette, gathered burial shroud, carved eye sockets and mouth cavity, subtle glowing eyes, cloth bindings and dirt stains. Non-gory stylized horror.",
+  "organic": {
+    "version": 2,
+    "resolution": 160,
+    "max_fit_distortion": 2.5,
+    "render_profile": "character",
+    "auto_repair": true,
+    "requirements": [
+      "carved_cavities",
+      "cloth_folds",
+      "surface_wrap",
+      "surface_paint",
+      "emission",
+      "neutral_review"
+    ],
+    "surfaces": [
+      {
+        "name": "shroud",
+        "budget": 16000,
+        "material": {
+          "color": "#D6D1C1",
+          "profile": "fabric",
+          "roughness": 0.93
+        },
+        "blend": 0.012,
+        "max_error": 0.014,
+        "loft": {
+          "levels": [
+            [
+              0.015,
+              0.034,
+              0.034,
+              0,
+              0.015
+            ],
+            [
+              0.07,
+              0.065,
+              0.063,
+              0,
+              0.013
+            ],
+            [
+              0.16,
+              0.103,
+              0.085,
+              0,
+              0.005
+            ],
+            [
+              0.2,
+              0.1,
+              0.083,
+              0,
+              0.002
+            ],
+            [
+              0.29,
+              0.125,
+              0.105,
+              -0.008,
+              0
+            ],
+            [
+              0.53,
+              0.151,
+              0.115,
+              -0.009,
+              0
+            ],
+            [
+              0.77,
+              0.183,
+              0.137,
+              -0.004,
+              0.006
+            ],
+            [
+              0.91,
+              0.168,
+              0.126,
+              0,
+              0.006
+            ],
+            [
+              1.05,
+              0.193,
+              0.145,
+              0.004,
+              0.002
+            ],
+            [
+              1.23,
+              0.231,
+              0.154,
+              0.004,
+              0.004
+            ],
+            [
+              1.36,
+              0.272,
+              0.155,
+              0,
+              0.004
+            ],
+            [
+              1.43,
+              0.218,
+              0.135,
+              0,
+              0.01
+            ],
+            [
+              1.49,
+              0.122,
+              0.101,
+              0,
+              0.014
+            ],
+            [
+              1.56,
+              0.153,
+              0.132,
+              0,
+              0.015
+            ],
+            [
+              1.69,
+              0.165,
+              0.151,
+              0,
+              0.017
+            ],
+            [
+              1.79,
+              0.151,
+              0.137,
+              0.004,
+              0.02
+            ],
+            [
+              1.86,
+              0.102,
+              0.098,
+              0.004,
+              0.025
+            ],
+            [
+              1.9,
+              0.052,
+              0.052,
+              0.008,
+              0.022
+            ],
+            [
+              1.93,
+              0.045,
+              0.043,
+              0.018,
+              0.024
+            ],
+            [
+              1.985,
+              0.083,
+              0.047,
+              0.04,
+              0.023
+            ],
+            [
+              2.02,
+              0.023,
+              0.023,
+              0.064,
+              0.02
+            ]
+          ],
+          "folds": 11,
+          "amplitude": 0.095,
+          "twist": 2.3
+        },
+        "cutters": [
+          {
+            "center": [
+              0,
+              -0.165,
+              1.685
+            ],
+            "radii": [
+              0.118,
+              0.14,
+              0.155
+            ],
+            "color": "#A39A84",
+            "blend": 0.012,
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "paint": [
+          {
+            "center": [
+              -0.14,
+              -0.105,
+              0.42
+            ],
+            "radii": [
+              0.08,
+              0.05,
+              0.22
+            ],
+            "color": "#776F5E",
+            "strength": 0.55
+          },
+          {
+            "center": [
+              0.13,
+              -0.1,
+              0.97
+            ],
+            "radii": [
+              0.065,
+              0.055,
+              0.14
+            ],
+            "color": "#80715A",
+            "strength": 0.52
+          },
+          {
+            "center": [
+              -0.15,
+              0.12,
+              1.21
+            ],
+            "radii": [
+              0.085,
+              0.08,
+              0.14
+            ],
+            "color": "#8D806C",
+            "strength": 0.45
+          },
+          {
+            "center": [
+              0,
+              -0.03,
+              0.085
+            ],
+            "radii": [
+              0.13,
+              0.13,
+              0.19
+            ],
+            "color": "#6F6758",
+            "strength": 0.7
+          },
+          {
+            "center": [
+              -0.07,
+              -0.08,
+              1.76
+            ],
+            "radii": [
+              0.07,
+              0.08,
+              0.11
+            ],
+            "color": "#9D917A",
+            "strength": 0.38
+          }
+        ]
+      },
+      {
+        "name": "face",
+        "budget": 12000,
+        "material": {
+          "color": "#817D69",
+          "profile": "matte",
+          "roughness": 0.88
+        },
+        "blend": 0.015,
+        "max_error": 0.013,
+        "lobes": [
+          {
+            "center": [
+              0,
+              -0.092,
+              1.7
+            ],
+            "radii": [
+              0.109,
+              0.086,
+              0.141
+            ],
+            "color": "#928A76",
+            "power": 2.2
+          },
+          {
+            "center": [
+              0,
+              -0.102,
+              1.615
+            ],
+            "radii": [
+              0.083,
+              0.072,
+              0.07
+            ],
+            "color": "#756C5D",
+            "power": 2.1
+          },
+          {
+            "center": [
+              0,
+              -0.177,
+              1.675
+            ],
+            "radii": [
+              0.027,
+              0.039,
+              0.045
+            ],
+            "color": "#A29780",
+            "power": 2
+          },
+          {
+            "center": [
+              -0.066,
+              -0.147,
+              1.66
+            ],
+            "radii": [
+              0.039,
+              0.041,
+              0.052
+            ],
+            "color": "#9A907B",
+            "power": 2
+          },
+          {
+            "center": [
+              0.066,
+              -0.147,
+              1.66
+            ],
+            "radii": [
+              0.039,
+              0.041,
+              0.052
+            ],
+            "color": "#9A907B",
+            "power": 2
+          }
+        ],
+        "cutters": [
+          {
+            "center": [
+              -0.046,
+              -0.177,
+              1.718
+            ],
+            "radii": [
+              0.041,
+              0.052,
+              0.033
+            ],
+            "color": "#211F1C",
+            "blend": 0.012,
+            "rotation": [
+              0,
+              0,
+              -8
+            ]
+          },
+          {
+            "center": [
+              0.046,
+              -0.177,
+              1.713
+            ],
+            "radii": [
+              0.041,
+              0.052,
+              0.033
+            ],
+            "color": "#211F1C",
+            "blend": 0.012,
+            "rotation": [
+              0,
+              0,
+              8
+            ]
+          },
+          {
+            "center": [
+              0,
+              -0.17,
+              1.594
+            ],
+            "radii": [
+              0.031,
+              0.045,
+              0.037
+            ],
+            "color": "#201C1A",
+            "blend": 0.009,
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "center": [
+              -0.08,
+              -0.175,
+              1.646
+            ],
+            "radii": [
+              0.024,
+              0.025,
+              0.038
+            ],
+            "color": "#514B41",
+            "blend": 0.006,
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "center": [
+              0.08,
+              -0.175,
+              1.646
+            ],
+            "radii": [
+              0.024,
+              0.025,
+              0.038
+            ],
+            "color": "#514B41",
+            "blend": 0.006,
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "paint": [
+          {
+            "center": [
+              0,
+              -0.157,
+              1.57
+            ],
+            "radii": [
+              0.08,
+              0.05,
+              0.065
+            ],
+            "color": "#514940",
+            "strength": 0.45
+          },
+          {
+            "center": [
+              -0.09,
+              -0.13,
+              1.73
+            ],
+            "radii": [
+              0.04,
+              0.06,
+              0.08
+            ],
+            "color": "#70675A",
+            "strength": 0.5
+          }
+        ]
+      }
+    ],
+    "details": [
+      {
+        "name": "eye_L",
+        "budget": 640,
+        "material": {
+          "color": "#B1BDB0",
+          "profile": "gloss",
+          "roughness": 0.25,
+          "emission": "#D4E9DD",
+          "emission_strength": 0.28
+        },
+        "center": [
+          -0.046,
+          -0.145,
+          1.718
+        ],
+        "radii": [
+          0.014,
+          0.012,
+          0.014
+        ]
+      },
+      {
+        "name": "eye_R",
+        "budget": 640,
+        "material": {
+          "color": "#B1BDB0",
+          "profile": "gloss",
+          "roughness": 0.25,
+          "emission": "#D4E9DD",
+          "emission_strength": 0.28
+        },
+        "center": [
+          0.046,
+          -0.145,
+          1.713
+        ],
+        "radii": [
+          0.014,
+          0.012,
+          0.014
+        ]
+      }
+    ],
+    "sweeps": [
+      {
+        "name": "neck_binding",
+        "budget": 1800,
+        "material": {
+          "color": "#B5AF98",
+          "profile": "fabric",
+          "roughness": 0.96
+        },
+        "wrap": {
+          "surface": "shroud",
+          "center": [
+            0,
+            0
+          ],
+          "z": 1.48,
+          "offset": 0.012,
+          "tilt": 0.003,
+          "max_inside_fraction": 0.025
+        },
+        "width": 0.026,
+        "depth": 0.012,
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "steps": 90,
+        "sides": 10,
+        "closed": true,
+        "profile": 0.65
+      },
+      {
+        "name": "ankle_binding",
+        "budget": 1800,
+        "material": {
+          "color": "#B5AF98",
+          "profile": "fabric",
+          "roughness": 0.96
+        },
+        "wrap": {
+          "surface": "shroud",
+          "center": [
+            0,
+            0
+          ],
+          "z": 0.205,
+          "offset": 0.014,
+          "tilt": 0.006,
+          "max_inside_fraction": 0.025
+        },
+        "width": 0.036,
+        "depth": 0.012,
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "steps": 90,
+        "sides": 10,
+        "closed": true,
+        "profile": 0.65
+      },
+      {
+        "name": "head_binding",
+        "budget": 1800,
+        "material": {
+          "color": "#B5AF98",
+          "profile": "fabric",
+          "roughness": 0.96
+        },
+        "wrap": {
+          "surface": "shroud",
+          "center": [
+            0,
+            0
+          ],
+          "z": 1.895,
+          "offset": 0.013,
+          "tilt": 0.003,
+          "max_inside_fraction": 0.025
+        },
+        "width": 0.022,
+        "depth": 0.01,
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "steps": 90,
+        "sides": 10,
+        "closed": true,
+        "profile": 0.65
+      },
+      {
+        "name": "waist_binding",
+        "budget": 1800,
+        "material": {
+          "color": "#B5AF98",
+          "profile": "fabric",
+          "roughness": 0.96
+        },
+        "wrap": {
+          "surface": "shroud",
+          "center": [
+            0,
+            0
+          ],
+          "z": 0.92,
+          "offset": 0.014,
+          "tilt": 0.009,
+          "max_inside_fraction": 0.025
+        },
+        "width": 0.035,
+        "depth": 0.012,
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "steps": 90,
+        "sides": 10,
+        "closed": true,
+        "profile": 0.65
+      }
+    ],
+    "visibility_checks": [
+      {
+        "object": "face",
+        "view": "front",
+        "min_visible_fraction": 0.08
+      },
+      {
+        "object": "eye_L",
+        "view": "front",
+        "min_visible_fraction": 0.12
+      },
+      {
+        "object": "eye_R",
+        "view": "front",
+        "min_visible_fraction": 0.12
+      },
+      {
+        "object": "neck_binding",
+        "view": "front",
+        "min_visible_fraction": 0.12
+      },
+      {
+        "object": "neck_binding",
+        "view": "back",
+        "min_visible_fraction": 0.12
+      },
+      {
+        "object": "ankle_binding",
+        "view": "front",
+        "min_visible_fraction": 0.12
+      },
+      {
+        "object": "ankle_binding",
+        "view": "back",
+        "min_visible_fraction": 0.12
+      }
+    ],
+    "preview_checks": [
+      {
+        "view": "front",
+        "metric": "coverage",
+        "min": 0.1,
+        "max": 0.8
+      },
+      {
+        "view": "front",
+        "metric": "brightness_mean",
+        "min": 0.3,
+        "max": 0.86
+      },
+      {
+        "view": "hero",
+        "metric": "contrast_std",
+        "min": 0.045
+      },
+      {
+        "view": "hero",
+        "metric": "brightness_mean",
+        "min": 0.3,
+        "max": 0.86
+      }
+    ]
+  }
+}
