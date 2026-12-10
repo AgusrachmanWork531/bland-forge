@@ -1,0 +1,12 @@
+{
+  "name": "courier-jeep",
+  "category": "vehicle",
+  "dimensions": [
+    2.4,
+    4.2,
+    2.1
+  ],
+  "palette": "warm",
+  "triangle_budget": 6000,
+  "description": "Stylized friendly courier jeep with warm paint, dark windows and four wheels."
+}
