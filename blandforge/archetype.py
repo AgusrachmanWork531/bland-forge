@@ -128,3 +128,172 @@ def check_envelope(archetype,dimensions):
     tallest=rule["tallest"]
     if tallest is not None and max(range(3),key=lambda k:dimensions[k])!=tallest:
         raise ValueError(f"{archetype} needs {_AXES[tallest]} to be the largest dimension")
+
+from .spec import PALETTES
+
+def _resolution(detail):
+    """Marching-cubes resolution from the spec's detail dial, inside the DSL's 48-160."""
+    return int(clamp(48+round(detail*112),48,160))
+
+def _material(color,*,profile="plush",roughness=.8,metallic=0.,emission="#000000",strength=0.):
+    return {"color":color,"roughness":roughness,"metallic":metallic,"profile":profile,
+            "emission":emission,"emission_strength":strength}
+
+def allocate(weights,budget):
+    """Per-part integer budgets, each at least the DSL's 64, summing to at most the asset budget."""
+    floor,names=64,sorted(weights)
+    if floor*len(names)>budget:
+        raise ValueError(f"triangle budget {budget} is below the {floor*len(names)} this archetype needs")
+    usable=int(budget*.95)
+    share={n:max(floor,int(usable*weights[n]/sum(weights.values()))) for n in names}
+    over=sum(share.values())-budget
+    while over>0:                      # Take back from the largest parts first, never below the floor.
+        n=max(names,key=lambda k:share[k])
+        if share[n]<=floor: break
+        take=min(over,share[n]-floor); share[n]-=take; over-=take
+    return share
+
+def _fit_to_envelope(lobes,details,target):
+    """Map canonical proportions onto the requested envelope.
+
+    The fit in organic_geometry scales each axis independently to reach spec.dimensions, so making
+    the emitted box already match the requested aspect ratio is what keeps fit_distortion at 1.
+    x and y stay centred on the axis; z sits on the ground, as the GROUND gate requires.
+    """
+    lo=[min(l["center"][i]-l["radii"][i] for l in lobes) for i in range(3)]
+    hi=[max(l["center"][i]+l["radii"][i] for l in lobes) for i in range(3)]
+    scale=[target[i]/(hi[i]-lo[i]) for i in range(3)]
+    def place(i,v):
+        return (v-lo[2])*scale[2] if i==2 else (v-(lo[i]+hi[i])/2)*scale[i]
+    for lobe in lobes:
+        lobe["center"]=[place(i,lobe["center"][i]) for i in range(3)]
+        lobe["radii"]=[clamp(lobe["radii"][i]*scale[i],.01,10) for i in range(3)]
+    for d in details:
+        d["radii"]=[clamp(d["radii"][i]*scale[i],.002,2) for i in range(3)]
+        if "anchor" in d:
+            x,z=d["anchor"]["xz"]; d["anchor"]["xz"]=[place(0,x),place(2,z)]
+        else:
+            d["center"]=[place(i,d["center"][i]) for i in range(3)]
+    return scale
+
+def _requirements(out,preview):
+    """Exactly what design_review.inspect_design will detect, so a block can never over-claim."""
+    req=[]
+    if any(s.get("cutters") for s in out["surfaces"]): req.append("carved_cavities")
+    if any(s.get("loft",{}).get("folds",0)>0 and s["loft"]["amplitude"]>0 for s in out["surfaces"]):
+        req.append("cloth_folds")
+    if any("wrap" in s for s in out["sweeps"]): req.append("surface_wrap")
+    if any(s.get("paint") for s in out["surfaces"]): req.append("surface_paint")
+    if any(x["material"]["emission_strength"]>0 and x["material"]["emission"]!="#000000"
+           for x in out["surfaces"]+out["details"]+out["sweeps"]): req.append("emission")
+    if preview and out["render_profile"] in ("neutral","character","studio"): req.append("neutral_review")
+    return req
+
+def _quadruped_rows(table,options):
+    """Expand the quadruped body plan. A dog or a bear is this expander with different numbers."""
+    girth=table["girth"][options["build"]]
+    lobes=[]
+    for _,at,size,mods in table["lobes"]:
+        rx,ry,rz=size; x,y,z=at
+        if "girth" in mods: rx,ry=rx*girth,ry*girth
+        if "muzzle" in mods:
+            m=options["muzzle"]; ry*=.7+.9*m; y-=.05*m
+        lobes.append({"center":[x,y,z],"radii":[rx,ry,rz]})
+    leg=table["legs"]; rz=leg["radii"][2]*(.6+.8*options["leg_length"])
+    for sx in (-1,1):
+        for oy in leg["y"]:
+            lobes.append({"center":[sx*leg["x"],oy,rz],"radii":[leg["radii"][0],leg["radii"][1],rz]})
+    if options["ears"]!="none":
+        at,size=table["ears"][options["ears"]]
+        for sx in (-1,1):
+            lobes.append({"center":[sx*at[0],at[1],at[2]],"radii":list(size)})
+    if options["tail"]:
+        at,size=table["tail"]; lobes.append({"center":list(at),"radii":list(size)})
+    details=[]
+    eye=table["eyes"]
+    for nm,sx in (("eye_left",-1),("eye_right",1)):
+        details.append({"name":nm,"radii":[eye["radius"]]*3,"glows":True,
+                        "anchor":{"surface":table["surface"],"xz":[sx*eye["xz"][0],eye["xz"][1]],
+                                  "side":"front","offset":.004}})
+    details.append({"name":"nose","radii":[table["nose"]["radius"]]*3,"glows":False,
+                    "anchor":{"surface":table["surface"],"xz":list(table["nose"]["xz"]),
+                              "side":"front","offset":.004}})
+    return lobes,details,[]
+
+# Canonical proportions at body length ~1; _fit_to_envelope maps them onto the requested
+# dimensions, so only the ratios here matter. Rows are (name, center, radii, modifiers).
+_QUADRUPED={
+    "builder":"lobe_body","rows":_quadruped_rows,"surface":"body",
+    "profile":"character","band":(.18,.86),"blend":.05,
+    "girth":{"slender":.86,"stocky":1.,"plump":1.18},
+    "lobes":[("torso",(0,.04,.34),(.17,.26,.15),("girth",)),
+             ("chest",(0,-.20,.33),(.16,.14,.14),("girth",)),
+             ("haunch",(0,.26,.35),(.17,.14,.155),("girth",)),
+             ("neck",(0,-.33,.38),(.11,.08,.10),()),
+             ("head",(0,-.42,.43),(.115,.10,.11),()),
+             ("muzzle",(0,-.46,.38),(.07,.05,.065),("muzzle",))],
+    "legs":{"x":.115,"y":(-.16,.18),"radii":(.05,.055,.11)},
+    "ears":{"round":((.08,-.40,.53),(.045,.035,.05)),
+            "pointed":((.075,-.38,.56),(.035,.03,.085))},
+    "tail":((0,.33,.40),(.05,.07,.05)),
+    "eyes":{"xz":(.07,.45),"radius":.022},
+    "nose":{"xz":(0,.375),"radius":.02},
+}
+
+def _lobe_body(table,options,ctx):
+    """One blended surface of lobes plus anchored details, and optional wrapped straps.
+
+    Surfaces do not blend with each other, so every part that must read as one form is a lobe of
+    the single surface named by the table.
+    """
+    lobes,details,sweeps=table["rows"](table,options)
+    _fit_to_envelope(lobes,details,envelope(ctx["dimensions"]))
+    colors=PALETTES[ctx["palette"]]
+    glow=options.get("eye_glow",0.)
+    extras=details+sweeps
+    weights={table["surface"]:.86}
+    for part in extras: weights[part["name"]]=.14/max(1,len(extras))
+    share=allocate(weights,ctx["triangle_budget"])
+    out={"version":2,"resolution":_resolution(ctx["detail"]),
+         "surfaces":[{"name":table["surface"],"budget":share[table["surface"]],
+                      "material":_material(colors[0]),"blend":table.get("blend",.05),
+                      "lobes":lobes}],
+         "details":[],"sweeps":[],"render_profile":table["profile"]}
+    for d in details:
+        glows=d.pop("glows",False) and glow>0
+        d["budget"]=share[d["name"]]
+        d["material"]=_material(colors[2],profile="gloss",roughness=.25,
+                                emission=colors[1] if glows else "#000000",
+                                strength=glow if glows else 0.)
+        out["details"].append(d)
+    for s in sweeps:
+        s["budget"]=share[s["name"]]
+        s["material"]=_material(colors[3],profile="fabric")
+        out["sweeps"].append(s)
+    out["visibility_checks"]=[{"object":table["surface"],"view":"front","min_visible_fraction":.10}]
+    low,high=table["band"]
+    out["preview_checks"]=([{"view":v,"metric":"brightness_mean","min":low,"max":high}
+                            for v in ("front","hero")] if ctx["preview"] else [])
+    out["requirements"]=_requirements(out,ctx["preview"])
+    return out
+
+TABLES={"quadruped":_QUADRUPED}
+_BUILDERS={"lobe_body":_lobe_body}
+
+def minimum_budget(archetype,options):
+    """The smallest asset budget this archetype can be built within: one DSL floor per part."""
+    table=TABLES[archetype]
+    _,details,sweeps=table["rows"](table,options)
+    return 64*(1+len(details)+len(sweeps))
+
+def build_archetype(archetype,options,*,dimensions,triangle_budget,palette,seed,detail,preview):
+    """Expand an archetype into an organic dict. The caller still runs validate_organic on it.
+
+    'seed' is reserved for tables that want jitter; none of the current three use it.
+    """
+    if archetype not in TABLES: raise ValueError("unknown archetype: "+str(archetype))
+    check_envelope(archetype,dimensions)
+    ctx={"dimensions":tuple(dimensions),"triangle_budget":triangle_budget,"palette":palette,
+         "seed":seed,"detail":detail,"preview":preview}
+    table=TABLES[archetype]
+    return _BUILDERS[table["builder"]](table,options,ctx)

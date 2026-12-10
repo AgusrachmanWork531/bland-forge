@@ -89,3 +89,56 @@ def test_clamp_keeps_a_tiny_proportional_radius_legal():
     assert clamp(0.001, .01, 10) == .01
     assert clamp(0.0001, .002, 2) == .002
     assert clamp(0.5, .01, 10) == 0.5
+
+from blandforge.organic_spec import validate_organic
+from blandforge.archetype import build_archetype, minimum_budget, allocate
+
+QUAD = dict(dimensions=(0.45, 1.10, 0.70), triangle_budget=18000,
+            palette="forest", seed=11, detail=.6, preview=True)
+
+def _quad(**overrides):
+    return build_archetype("quadruped", validate_archetype_options("quadruped", overrides), **QUAD)
+
+def test_allocate_respects_floor_and_budget():
+    share = allocate({"a": .5, "b": .3, "c": .2}, 1000)
+    assert sum(share.values()) <= 1000 and min(share.values()) >= 64
+
+def test_quadruped_block_is_accepted_by_the_real_validator():
+    assert validate_organic(_quad(), QUAD["triangle_budget"]) is not None
+
+def test_quadruped_is_one_blended_surface():
+    organic = _quad()
+    assert len(organic["surfaces"]) == 1 and len(organic["surfaces"][0]["lobes"]) >= 9
+
+def _aspect_error(organic, dimensions):
+    low, high = planned_bounds(organic)
+    extent = [high[i] - low[i] for i in range(3)]
+    want = envelope(dimensions)
+    scale = [want[i] / extent[i] for i in range(3)]
+    return max(scale) / min(scale)
+
+@pytest.mark.parametrize("dimensions", [(0.45, 1.10, 0.70), (0.28, 1.00, 0.33), (0.80, 1.00, 1.15)])
+def test_quadruped_bounds_carry_the_requested_aspect_ratio(dimensions):
+    # The builder normalises onto the envelope, so the fit has nothing left to stretch: the
+    # error is 1.0 by construction, not merely under the gate's limit of 3.
+    organic = build_archetype("quadruped", validate_archetype_options("quadruped", {}),
+                              **{**QUAD, "dimensions": dimensions})
+    assert _aspect_error(organic, dimensions) < 1.02
+
+def test_quadruped_is_deterministic():
+    assert _quad() == _quad()
+
+@pytest.mark.parametrize("options", [
+    {"build": "slender", "leg_length": 0.0, "muzzle": 0.0, "ears": "none", "tail": False, "eye_glow": 0.0},
+    {"build": "plump", "leg_length": 1.0, "muzzle": 1.0, "ears": "pointed", "tail": True, "eye_glow": 1.0},
+])
+def test_quadruped_option_extremes_still_validate(options):
+    organic = build_archetype("quadruped", validate_archetype_options("quadruped", options), **QUAD)
+    assert validate_organic(organic, QUAD["triangle_budget"]) is not None
+
+def test_budget_below_the_archetype_minimum_names_the_minimum():
+    need = minimum_budget("quadruped", validate_archetype_options("quadruped", {}))
+    assert need >= 64
+    with pytest.raises(ValueError, match=str(need)):
+        build_archetype("quadruped", validate_archetype_options("quadruped", {}),
+                        **{**QUAD, "triangle_budget": 100})
