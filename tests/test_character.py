@@ -47,7 +47,7 @@ def test_full_pocong_geometry_and_emission(tmp_path):
     from blandforge.organic_geometry import generate_geometry,export_glb
     s=AssetSpec.parse(load("pocong_v03.json"))
     meshes,report=generate_geometry(s)
-    assert report["passed"],report
+    assert report["passed"],{"defects":report["defects"],"wraps":{k:v.get("inside_fraction") for k,v in report["objects"].items() if "inside_fraction" in v}}
     assert report["triangles"]<=s.triangle_budget
     assert all(report["objects"][n]["inside_fraction"]<=.025 for n in ("neck_binding","ankle_binding","head_binding","waist_binding"))
     out=tmp_path/"character.glb"

@@ -20,3 +20,5 @@ Commands:
 Review the neutral front, side, back, hero and clay views before approval. The fixture is an experiment, not a guaranteed likeness, realistic human anatomy system, Roblox-ready asset or automatic aesthetic judgment. No trusted local vision weights, human approval workflow, material atlas/texture baking, rigging or platform import are included yet.
 
 The exact submitted V0.2 specification is now preserved as examples/pocong_v02_rejected.json. No local machine paths, binary exports or images are committed. Both original and minimized payloads are regression fixtures.
+
+Radial bindings use vertical width and radial thickness (the generic sweep axis does not change that convention). Every cross-section vertex is projected at its own height and angle, in bounded vectorized batches, rather than merely projecting the centerline. Mid-edge samples still enforce the original inside-fraction tolerance.

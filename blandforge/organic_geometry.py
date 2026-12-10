@@ -93,21 +93,29 @@ class Field:
                 weight=np.exp(-.5*np.sum(((p-center)/radii)**2,axis=-1))*strength
                 c=c*(1-weight[...,None])+col*weight[...,None]
         return (d,c) if colors else d
-    def radial(self,center,z,angle,offset):
-        direction=np.array([np.cos(angle),np.sin(angle),0.])
-        origin=np.array([center[0],center[1],z])
-        if self.evaluate(origin)>=0: raise ValueError("wrap origin outside target")
+    def radial_many(self,center,z,angle,offset):
+        z,angle,offset=np.broadcast_arrays(z,angle,offset)
+        shape=z.shape; z=z.ravel(); angle=angle.ravel(); offset=offset.ravel()
+        directions=np.column_stack([np.cos(angle),np.sin(angle),np.zeros_like(angle)])
+        origins=np.column_stack([np.full_like(z,center[0]),np.full_like(z,center[1]),z])
         extent=float(np.linalg.norm(self.hi-self.lo))*2
         radii=np.linspace(0,extent,257)
-        values=self.evaluate(origin+radii[:,None]*direction)
-        ix=np.flatnonzero(values>=0)
-        if not len(ix): raise ValueError("wrap ray failed to exit target")
-        j=int(ix[0]); a,b=radii[j-1],radii[j]
-        for _ in range(18):
-            mid=(a+b)/2
-            if self.evaluate(origin+mid*direction)<0: a=mid
-            else: b=mid
-        return origin+((a+b)/2+offset)*direction
+        results=[]
+        for i in range(0,len(z),96):
+            o=origins[i:i+96]; v=directions[i:i+96]
+            if np.any(self.evaluate(o)>=0): raise ValueError("wrap origin outside target")
+            values=self.evaluate(o[:,None,:]+radii[None,:,None]*v[:,None,:])
+            hits=values>=0
+            if not np.all(hits.any(axis=1)): raise ValueError("wrap ray failed to exit target")
+            j=np.argmax(hits,axis=1); a=radii[j-1].copy(); b=radii[j].copy()
+            for _ in range(18):
+                mid=(a+b)/2
+                inside=self.evaluate(o+mid[:,None]*v)<0
+                a=np.where(inside,mid,a); b=np.where(inside,b,mid)
+            results.append(o+((a+b)/2+offset[i:i+96])[:,None]*v)
+        return np.vstack(results).reshape((*shape,3))
+    def radial(self,center,z,angle,offset):
+        return self.radial_many(center,z,angle,offset)
     def project(self,xz,side,offset):
         x,z=xz
         y=np.linspace(self.lo[1],self.hi[1],2049)
@@ -185,9 +193,21 @@ def sweep(spec,fields):
     if "wrap" in spec:
         w=spec["wrap"]; field=fields[w["surface"]]
         angles=np.linspace(0,2*np.pi,steps,endpoint=False)
-        centers=np.array([field.radial(w["center"],w["z"]+w["tilt"]*np.cos(a),a,w["offset"]) for a in angles])
-        tangents=[unit(x) for x in np.roll(centers,-1,axis=0)-np.roll(centers,1,axis=0)]
-        return sweep_mesh(spec,centers,tangents,steps,sides,closed)
+        # A binding has a vertical width and radial thickness. Project every vertex,
+        # including the edges of the cross section, at its own height and azimuth.
+        theta=np.arange(sides)*2*np.pi/sides
+        ca=np.sign(np.cos(theta))*np.abs(np.cos(theta))**spec["profile"]
+        sa=np.sign(np.sin(theta))*np.abs(np.sin(theta))**spec["profile"]
+        z=w["z"]+w["tilt"]*np.cos(angles[:,None])+ca[None,:]*spec["width"]/2
+        offset=w["offset"]+sa[None,:]*spec["depth"]/2
+        vertices=field.radial_many(w["center"],z,angles[:,None],offset).reshape(-1,3)
+        faces=[]
+        for i in range(steps):
+            k=(i+1)%steps
+            for j in range(sides):
+                a=i*sides+j;b=i*sides+(j+1)%sides;c=k*sides+j;d=k*sides+(j+1)%sides
+                faces.extend([(a,b,c),(b,d,c)])
+        return mesh_from(vertices,faces)
     pts=np.array([resolve(p,fields)[0] for p in spec["points"]],dtype=float)
     if closed and np.linalg.norm(pts[-1]-pts[0])>1e-8: pts=np.vstack([pts,pts[0]])
     distances=np.linalg.norm(np.diff(pts,axis=0),axis=1)
