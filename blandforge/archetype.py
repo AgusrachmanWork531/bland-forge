@@ -153,21 +153,40 @@ def allocate(weights,budget):
         take=min(over,share[n]-floor); share[n]-=take; over-=take
     return share
 
-def _fit_to_envelope(lobes,details,target):
-    """Map canonical proportions onto the requested envelope.
+def _normalise(surfaces,details,target):
+    """Map canonical proportions onto the requested envelope, in place.
 
     The fit in organic_geometry scales each axis independently to reach spec.dimensions, so making
     the emitted box already match the requested aspect ratio is what keeps fit_distortion at 1.
     x and y stay centred on the axis; z sits on the ground, as the GROUND gate requires.
+
+    Only shape-defining primitives set the bounds. Cutters are excluded because they remove
+    material, so counting them would inflate the box and defeat the aspect match.
     """
-    lo=[min(l["center"][i]-l["radii"][i] for l in lobes) for i in range(3)]
-    hi=[max(l["center"][i]+l["radii"][i] for l in lobes) for i in range(3)]
+    lo=[float("inf")]*3; hi=[float("-inf")]*3
+    def grow(center,radii):
+        for i in range(3):
+            lo[i]=min(lo[i],center[i]-radii[i]); hi[i]=max(hi[i],center[i]+radii[i])
+    for s in surfaces:
+        for lobe in s.get("lobes",()): grow(lobe["center"],lobe["radii"])
+        if "loft" in s:
+            amp=1+s["loft"].get("amplitude",0)
+            for lv in s["loft"]["levels"]: grow((lv[3],lv[4],lv[0]),(lv[1]*amp,lv[2]*amp,0))
     scale=[target[i]/(hi[i]-lo[i]) for i in range(3)]
     def place(i,v):
         return (v-lo[2])*scale[2] if i==2 else (v-(lo[i]+hi[i])/2)*scale[i]
-    for lobe in lobes:
-        lobe["center"]=[place(i,lobe["center"][i]) for i in range(3)]
-        lobe["radii"]=[clamp(lobe["radii"][i]*scale[i],.01,10) for i in range(3)]
+    def remap(items,floor):
+        for it in items:
+            it["center"]=[place(i,it["center"][i]) for i in range(3)]
+            it["radii"]=[clamp(it["radii"][i]*scale[i],floor,10) for i in range(3)]
+    for s in surfaces:
+        remap(s.get("lobes",()),.01)
+        remap(s.get("cutters",()),.005)
+        remap(s.get("paint",()),.005)
+        if "loft" in s:
+            s["loft"]["levels"]=[[place(2,lv[0]),clamp(lv[1]*scale[0],.008,10),
+                                  clamp(lv[2]*scale[1],.008,10),place(0,lv[3]),place(1,lv[4]),lv[5]]
+                                 for lv in s["loft"]["levels"]]
     for d in details:
         d["radii"]=[clamp(d["radii"][i]*scale[i],.002,2) for i in range(3)]
         if "anchor" in d:
@@ -188,6 +207,13 @@ def _requirements(out,preview):
            for x in out["surfaces"]+out["details"]+out["sweeps"]): req.append("emission")
     if preview and out["render_profile"] in ("neutral","character","studio"): req.append("neutral_review")
     return req
+
+def _rows_parts(table,options):
+    _,details,sweeps=table["rows"](table,options)
+    return 1+len(details)+len(sweeps)
+
+def _shrouded_parts(table,options):
+    return 4+options["bindings"]      # shroud, face, two eye orbs, one sweep per binding
 
 def _quadruped_rows(table,options):
     """Expand the quadruped body plan. A dog or a bear is this expander with different numbers."""
@@ -223,7 +249,7 @@ def _quadruped_rows(table,options):
 # Canonical proportions at body length ~1; _fit_to_envelope maps them onto the requested
 # dimensions, so only the ratios here matter. Rows are (name, center, radii, modifiers).
 _QUADRUPED={
-    "builder":"lobe_body","rows":_quadruped_rows,"surface":"body",
+    "builder":"lobe_body","rows":_quadruped_rows,"parts":_rows_parts,"surface":"body",
     "profile":"character","band":(.18,.86),"blend":.05,
     "girth":{"slender":.86,"stocky":1.,"plump":1.18},
     "lobes":[("torso",(0,.04,.34),(.17,.26,.15),("girth",)),
@@ -248,7 +274,7 @@ def _lobe_body(table,options,ctx):
     """
     lobes,details,sweeps=table["rows"](table,options)
     target=envelope(ctx["dimensions"])
-    _fit_to_envelope(lobes,details,target)
+    _normalise([{"lobes":lobes}],details,target)
     for s in sweeps:
         # A wrap's height is declared as a fraction so it survives the envelope normalisation.
         if "z_fraction" in s: s["wrap"]["z"]=s.pop("z_fraction")*target[2]
@@ -309,20 +335,124 @@ def _soft_form_rows(table,options):
 
 # A unit box in canonical space: x and y in [-.5, .5], z in [0, 1], then normalised to the envelope.
 _SOFT_FORM={
-    "builder":"lobe_body","rows":_soft_form_rows,"surface":"body",
+    "builder":"lobe_body","rows":_soft_form_rows,"parts":_rows_parts,"surface":"body",
     "profile":"neutral","band":(.30,.76),"blend":.045,
     "eyes":{"xz":(.12,.62),"radius":.05},
     "straps":(.35,.65),
 }
 
-TABLES={"quadruped":_QUADRUPED,"soft_form":_SOFT_FORM}
-_BUILDERS={"lobe_body":_lobe_body}
+def _gather_column(z,heights,relax,reach):
+    """1.0 at a binding, easing to 'relax' away from one: the cloth bunches at the ties."""
+    if not heights: return relax
+    near=min(abs(z-h) for h in heights)
+    return relax+(1-relax)*(1-min(1.,near/reach))
+
+def _shrouded_loft(table,options,ctx):
+    """A bound upright figure: a gathered loft shroud, a recessed face, and wrapped bindings.
+
+    The face sits behind the plane of an opening cut in the shroud rather than protruding through
+    it, and the eye cavities are elongated slits. Both were faults of the hand-authored v0.3.
+    """
+    colors=PALETTES[ctx["palette"]]
+    heights=sorted(table["bindings"][:options["bindings"]])
+    rows=list(table["levels"])+(list(table["knot"]) if options["knot"] else [])
+    amplitude=clamp(table["amplitude"]*(.45+.75*options["gather"]),0,.22)
+    levels=[[z,rx,ry,0.,0.,_gather_column(z,heights,table["relax"],table["reach"])]
+            for z,rx,ry in rows]
+    at,size=table["opening"]
+    shroud={"name":table["surface"],"material":_material(colors[1],profile="fabric"),
+            "blend":table["blend"],
+            "loft":{"levels":levels,"folds":table["folds"],"amplitude":amplitude,
+                    "twist":table["twist"]},
+            "cutters":[{"center":list(at),"radii":list(size),"blend":.02,"color":colors[2]}]}
+    if options["soil"]>0:
+        shroud["paint"]=[{"center":list(c),"radii":list(r),"color":colors[2],
+                          "strength":clamp(options["soil"]*w,0,1)} for c,r,w in table["soil"]]
+    face={"name":table["face"],"material":_material(colors[2],profile="matte",roughness=.9),
+          "blend":table["face_blend"],
+          "lobes":[{"center":list(c),"radii":list(r)} for c,r in table["face_lobes"]],
+          "cutters":[]}
+    if options["face"]=="sunken":
+        ec,er=table["eye_cut"]
+        for sx in (-1,1):
+            face["cutters"].append({"center":[sx*ec[0],ec[1],ec[2]],"radii":list(er),
+                                    "blend":.008,"color":colors[3]})
+        mc,mr=table["mouth_cut"]
+        face["cutters"].append({"center":list(mc),"radii":list(mr),"blend":.008,"color":colors[3]})
+    oc,orb=table["eye_orb"]
+    details=[{"name":nm,"center":[sx*oc[0],oc[1],oc[2]],"radii":list(orb),"glows":True}
+             for nm,sx in (("eye_left",-1),("eye_right",1))]
+    width,depth,offset=table["binding"]
+    sweeps=[{"name":f"binding_{i+1}","z_fraction":h,"width":width,"depth":depth,"closed":True,
+             "wrap":{"surface":table["surface"],"center":[0,0],"offset":offset,
+                     "max_inside_fraction":.05}}
+            for i,h in enumerate(heights)]
+    surfaces=[shroud,face]
+    target=envelope(ctx["dimensions"])
+    _normalise(surfaces,details,target)
+    for s in sweeps:
+        # Declared as a fraction so the binding height survives the envelope normalisation.
+        s["wrap"]["z"]=s.pop("z_fraction")*target[2]
+    weights={table["surface"]:.60,table["face"]:.22}
+    extras=details+sweeps
+    for part in extras: weights[part["name"]]=.18/max(1,len(extras))
+    share=allocate(weights,ctx["triangle_budget"])
+    for s in surfaces: s["budget"]=share[s["name"]]
+    out={"version":2,"resolution":_resolution(ctx["detail"]),"surfaces":surfaces,
+         "details":[],"sweeps":[],"render_profile":table["profile"]}
+    glow=options["eye_glow"]
+    for d in details:
+        glows=d.pop("glows",False) and glow>0
+        d["budget"]=share[d["name"]]
+        d["material"]=_material(colors[3] if glows else colors[2],profile="gloss",roughness=.2,
+                                emission=colors[3] if glows else "#000000",
+                                strength=glow if glows else 0.)
+        out["details"].append(d)
+    for s in sweeps:
+        s["budget"]=share[s["name"]]
+        s["material"]=_material(colors[0],profile="fabric",roughness=.85)
+        out["sweeps"].append(s)
+    out["visibility_checks"]=[{"object":table["surface"],"view":"front","min_visible_fraction":.10},
+                              {"object":table["face"],"view":"front","min_visible_fraction":.01}]
+    low,high=table["band"]
+    out["preview_checks"]=([{"view":v,"metric":"brightness_mean","min":low,"max":high}
+                            for v in ("front","hero")] if ctx["preview"] else [])
+    out["requirements"]=_requirements(out,ctx["preview"])
+    return out
+
+# Canonical figure of height 1. Levels are (z, rx, ry) at proportional heights: base, ankle,
+# calf, knee, hip, waist, chest, shoulder, neck, jaw, crown, then the knot.
+_SHROUDED={
+    "builder":"shrouded_loft","parts":_shrouded_parts,"surface":"shroud","face":"face",
+    "profile":"character","band":(.18,.86),"blend":.04,"face_blend":.012,
+    "amplitude":.115,"folds":10,"twist":.9,"relax":.45,"reach":.085,
+    "levels":[(.00,.085,.070),(.06,.075,.062),(.16,.105,.085),(.30,.110,.090),
+              (.46,.135,.110),(.56,.120,.100),(.66,.150,.120),(.74,.155,.125),
+              (.80,.105,.090),(.86,.120,.100),(.94,.115,.098)],
+    "knot":[(.98,.055,.050),(1.00,.028,.026)],
+    "bindings":(.80,.56,.06,.30,.66,.90),
+    "binding":(.045,.016,.012),
+    "opening":((0,-.085,.885),(.072,.055,.072)),
+    "face_lobes":[((0,-.045,.885),(.062,.045,.070)),
+                  ((0,-.050,.925),(.058,.035,.028)),
+                  ((0,-.048,.848),(.048,.038,.030))],
+    "eye_cut":((.026,-.050,.900),(.022,.030,.008)),
+    "mouth_cut":((0,-.048,.855),(.020,.025,.007)),
+    "eye_orb":((.026,-.040,.900),(.013,.013,.011)),
+    "soil":[((0,0,.08),(.16,.14,.12),1.),((.06,-.08,.30),(.10,.09,.10),.7)],
+}
+
+TABLES={"quadruped":_QUADRUPED,"soft_form":_SOFT_FORM,"shrouded_figure":_SHROUDED}
+_BUILDERS={"lobe_body":_lobe_body,"shrouded_loft":_shrouded_loft}
 
 def minimum_budget(archetype,options):
-    """The smallest asset budget this archetype can be built within: one DSL floor per part."""
+    """The smallest asset budget this archetype can be built within: one DSL floor per part.
+
+    Each table declares its own part count because the two builders assemble parts differently;
+    test_minimum_budget_matches_the_emitted_part_count guards the two from drifting apart.
+    """
     table=TABLES[archetype]
-    _,details,sweeps=table["rows"](table,options)
-    return 64*(1+len(details)+len(sweeps))
+    return 64*table["parts"](table,options)
 
 def build_archetype(archetype,options,*,dimensions,triangle_budget,palette,seed,detail,preview):
     """Expand an archetype into an organic dict. The caller still runs validate_organic on it.

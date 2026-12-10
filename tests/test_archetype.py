@@ -187,3 +187,95 @@ def test_detail_extremes_produce_a_valid_block(archetype, detail):
     assert 48 <= organic["resolution"] <= 160
     assert organic["surfaces"][0]["lobes"]
     assert validate_organic(organic, 18000) is not None
+
+POC = dict(dimensions=(0.62, 0.46, 1.78), triangle_budget=38000,
+           palette="cool", seed=7, detail=.75, preview=True)
+
+def _shrouded(**overrides):
+    options = validate_archetype_options("shrouded_figure", overrides)
+    return build_archetype("shrouded_figure", options, **POC)
+
+def _by_name(organic):
+    return {s["name"]: s for s in organic["surfaces"]}
+
+def _interp(x, xs, ys):
+    if x <= xs[0]: return ys[0]
+    if x >= xs[-1]: return ys[-1]
+    for i in range(1, len(xs)):
+        if x <= xs[i]:
+            t = (x - xs[i - 1]) / (xs[i] - xs[i - 1])
+            return ys[i - 1] + t * (ys[i] - ys[i - 1])
+    return ys[-1]
+
+def test_shrouded_figure_is_accepted_by_the_real_validator():
+    assert validate_organic(_shrouded(), POC["triangle_budget"]) is not None
+
+def test_shrouded_figure_has_a_loft_body_and_a_lobe_face():
+    names = _by_name(_shrouded())
+    assert "loft" in names["shroud"] and "lobes" in names["face"]
+
+def test_loft_levels_increase_and_gather_dips_at_the_bindings():
+    levels = _by_name(_shrouded(bindings=3))["shroud"]["loft"]["levels"]
+    assert all(a[0] < b[0] for a, b in zip(levels, levels[1:]))
+    assert min(level[5] for level in levels) < 1.0
+
+def test_bindings_become_closed_wrap_sweeps():
+    sweeps = _shrouded(bindings=3)["sweeps"]
+    assert len(sweeps) == 3
+    assert all(s["closed"] and s["wrap"]["surface"] == "shroud" for s in sweeps)
+
+def test_face_does_not_protrude_through_the_shroud():
+    # The v0.3 fault. Compared at each face lobe's own height, not against the knot at the top.
+    names = _by_name(_shrouded())
+    levels = names["shroud"]["loft"]["levels"]
+    zs = [l[0] for l in levels]
+    fronts = [l[4] - l[2] for l in levels]
+    for lobe in names["face"]["lobes"]:
+        shroud_front = _interp(lobe["center"][2], zs, fronts)
+        assert lobe["center"][1] - lobe["radii"][1] > shroud_front
+
+def test_the_shroud_is_opened_by_a_cutter_over_the_face():
+    names = _by_name(_shrouded())
+    assert names["shroud"]["cutters"], "without an opening the face is sealed inside the shroud"
+    face_top = max(l["center"][2] + l["radii"][2] for l in names["face"]["lobes"])
+    assert any(c["center"][2] + c["radii"][2] >= face_top * .8 for c in names["shroud"]["cutters"])
+
+def test_eye_cutters_are_slits_not_circles():
+    face = _by_name(_shrouded())["face"]
+    eyes = sorted(face["cutters"], key=lambda c: -c["center"][2])[:2]
+    assert all(c["radii"][0] >= 2 * c["radii"][2] for c in eyes), "v0.3: circular cartoon eye holes"
+
+def test_shrouded_figure_bounds_carry_the_requested_aspect_ratio():
+    assert _aspect_error(_shrouded(), POC["dimensions"]) < 1.02
+
+def test_shrouded_figure_is_deterministic():
+    assert _shrouded() == _shrouded()
+
+def test_requirements_match_what_the_block_implements():
+    organic = _shrouded(bindings=3, soil=.45, eye_glow=.3)
+    assert set(organic["requirements"]) == {"carved_cavities", "cloth_folds", "surface_wrap",
+                                            "surface_paint", "emission", "neutral_review"}
+    bare = _shrouded(bindings=0, soil=0.0, eye_glow=0.0)
+    assert "surface_wrap" not in bare["requirements"]
+    assert "emission" not in bare["requirements"]
+
+@pytest.mark.parametrize("archetype,dims", [("quadruped", (0.45, 1.10, 0.70)),
+                                            ("soft_form", (0.40, 0.35, 0.45)),
+                                            ("shrouded_figure", (0.62, 0.46, 1.78))])
+def test_minimum_budget_matches_the_emitted_part_count(archetype, dims):
+    # Guards against the two drifting apart: minimum_budget must count what the builder emits.
+    options = validate_archetype_options(archetype, {})
+    organic = build_archetype(archetype, options, dimensions=dims, triangle_budget=50000,
+                              palette="cool", seed=1, detail=.6, preview=True)
+    emitted = len(organic["surfaces"]) + len(organic["details"]) + len(organic["sweeps"])
+    assert minimum_budget(archetype, options) == 64 * emitted
+
+@pytest.mark.parametrize("archetype,dims", [("quadruped", (0.45, 1.10, 0.70)),
+                                            ("soft_form", (0.40, 0.35, 0.45)),
+                                            ("shrouded_figure", (0.62, 0.46, 1.78))])
+def test_every_archetype_names_its_minimum_when_the_budget_is_too_small(archetype, dims):
+    options = validate_archetype_options(archetype, {})
+    need = minimum_budget(archetype, options)
+    with pytest.raises(ValueError, match=str(need)):
+        build_archetype(archetype, options, dimensions=dims, triangle_budget=need - 1,
+                        palette="cool", seed=1, detail=.6, preview=True)
