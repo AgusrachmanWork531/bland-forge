@@ -90,7 +90,14 @@ def validate_organic(data,budget):
             out["lobes"]=lobes
         if "loft" in item:
             loft=obj(item["loft"],("levels","folds","amplitude","twist"),("levels",))
-            levels=[vector(x,5,-10,10) for x in seq(loft["levels"],3,48)]
+            raw=seq(loft["levels"],3,48)
+            widths={len(x) if isinstance(x,(tuple,list)) else 0 for x in raw}
+            if len(widths)!=1 or widths-{5,6}:
+                raise ValueError("loft levels need [z,rx,ry,cx,cy] or [z,rx,ry,cx,cy,gather] at one consistent width")
+            # The sixth column scales 'amplitude' at that height, so amplitude stays the peak and
+            # the conservative field bounds below remain valid.
+            gathered=widths=={6}
+            levels=[vector(x[:5],5,-10,10)+[num(x[5],0,1) if gathered else 1.0] for x in raw]
             if any(x[1]<.008 or x[2]<.008 for x in levels) or any(a[0]>=b[0] for a,b in zip(levels,levels[1:])):
                 raise ValueError("loft levels [z,rx,ry,cx,cy] require increasing z and positive radii")
             out["loft"]={"levels":levels,"folds":integer(loft.get("folds",8),0,32),

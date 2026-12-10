@@ -38,8 +38,8 @@ class Field:
         self.paint=[(np.array(x["center"]),np.array(x["radii"]),rgb(x["color"]),x["strength"]) for x in surface.get("paint",[])]
         self.loft=surface.get("loft")
         if self.loft:
-            self.levels=np.asarray(self.loft["levels"])
-            z,rx,ry,cx,cy=self.levels.T
+            self.levels=np.asarray(self.loft["levels"],dtype=float)
+            z,rx,ry,cx,cy=self.levels[:,0],self.levels[:,1],self.levels[:,2],self.levels[:,3],self.levels[:,4]
             amp=self.loft["amplitude"]
             self.lo=np.array([min(cx-rx*(1+amp)),min(cy-ry*(1+amp)),z[0]])-.035
             self.hi=np.array([max(cx+rx*(1+amp)),max(cy+ry*(1+amp)),z[-1]])+.035
@@ -63,7 +63,8 @@ class Field:
         rx,ry,cx,cy=[np.interp(z,zs,levels[:,i]) for i in range(1,5)]
         x=(p[...,0]-cx)/rx; y=(p[...,1]-cy)/ry
         theta=np.arctan2(y,x)
-        a=self.loft["amplitude"]; n=self.loft["folds"]; twist=self.loft["twist"]
+        # Per-level gather lets cloth bunch near bindings and relax between them.
+        a=self.loft["amplitude"]*np.interp(z,zs,levels[:,5]); n=self.loft["folds"]; twist=self.loft["twist"]
         # Circumferential gathered folds with a gentle nonuniform longitudinal drift.
         wave=(.72*np.cos(n*theta+twist*z)+.28*np.cos((n+3)*theta-1.7*twist*z))
         radius=1+a*wave if n else 1

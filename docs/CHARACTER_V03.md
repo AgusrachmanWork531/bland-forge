@@ -4,7 +4,11 @@ V0.2's failed pocong build was technically valid but artistically rejected. Its 
 
 Organic version 2 adds:
 - Subtractive superellipsoid cutters with a smooth-max difference and cut-surface color; a cutter is not an attached dark sphere.
-- Closed axial cloth loft with [z, rx, ry, cx, cy] profiles and angular gathered folds. This is a procedural stylized cloth shell, not physics simulation or arbitrary garment topology.
+- Closed axial cloth loft with [z, rx, ry, cx, cy] profiles and angular gathered folds. Each level may
+  carry an optional sixth value in [0, 1] that scales `amplitude` at that height, so cloth can gather
+  near bindings and relax between them; `amplitude` stays the peak and the field bounds stay valid.
+  All levels of one loft must use the same width. This is a procedural stylized cloth shell, not
+  physics simulation or arbitrary garment topology.
 - Surface paint via bounded Gaussian color fields. This is vertex color, not baked dirt/normal maps.
 - Radial wraps at every cross-section sample, with a sampled inside-fraction gate. Offset is in design units; the field residual is approximate, not exact penetration depth.
 - Emission exported as glTF emissiveFactor; intensity is bounded to [0,1].
