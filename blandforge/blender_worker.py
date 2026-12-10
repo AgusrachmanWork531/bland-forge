@@ -13,6 +13,8 @@ from mathutils.bvhtree import BVHTree
 from blandforge.spec import AssetSpec
 from blandforge.design import generate
 from blandforge.spatial import inspect_plan, silhouette
+from blandforge.render_engine import pick_engine
+from blandforge.render_profile import render_profile
 
 def write_json(path,data):
     path.write_text(json.dumps(data,indent=2,allow_nan=False),encoding="utf-8")
@@ -252,26 +254,25 @@ def fit_camera_to_asset(camera,objects,padding=1.25):
 
 def render_views(objects,spec,out):
     scene=bpy.context.scene
-    scene.render.engine="BLENDER_EEVEE_NEXT" if bpy.app.version>=(4,2,0) else "BLENDER_EEVEE"
+    prop=scene.render.bl_rna.properties["engine"]
+    scene.render.engine=pick_engine({i.identifier for i in list(prop.enum_items)+list(prop.enum_items_static)})
     scene.render.resolution_x=scene.render.resolution_y=spec.resolution
     scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"
     scene.render.film_transparent=True
+    cfg=render_profile(spec.organic["render_profile"] if spec.organic is not None else "legacy")
     if spec.organic is not None:
         scene.view_settings.view_transform="AgX"
-        profile=spec.organic["render_profile"]
-        scene.view_settings.exposure={"legacy":-1.35,"neutral":0.65,"character":0.4,"studio":-0.65}[profile]
+        scene.view_settings.exposure=cfg["exposure"]
         scene.view_settings.gamma=1.0
     if scene.world is None: scene.world=bpy.data.worlds.new("World")
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes.get("Background")
-    bg.inputs[0].default_value=(.35,.35,.35,1); bg.inputs[1].default_value=.5
+    grey,strength=cfg["world"]
+    bg.inputs[0].default_value=(grey,grey,grey,1); bg.inputs[1].default_value=strength
     d=max(spec.dimensions); target=(0,0,spec.dimensions[2]/2)
-    lights=[((d,-d,2*d),350*d*d,1.4*d),((-d,-d,d),160*d*d,d),((0,d,2*d),220*d*d,d)]
-    if spec.organic is not None and spec.organic["render_profile"] in ("neutral","character"):
-        lights=[((d,-2*d,1.3*d),440*d*d,1.6*d),((-d,-1.4*d,.65*d),280*d*d,1.3*d),
-                ((0,1.5*d,1.4*d),340*d*d,1.6*d),((0,-.4*d,-.4*d),80*d*d,d)]
-    for xyz,power,size in lights:
+    for entry in cfg["lights"]:
+        xyz=tuple(v*d for v in entry["at"]); power=entry["power"]*d*d; size=entry["size"]*d
         bpy.ops.object.light_add(type="AREA",location=xyz)
         light=bpy.context.object
         light.data.energy=power; light.data.shape="DISK"; light.data.size=size
