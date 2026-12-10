@@ -370,3 +370,27 @@ def test_blocked_build_report_still_names_the_source(tmp_path):
     # An author whose build is refused must still see which block was judged.
     report = build_asset(load("pocong_negative.json"), workspace=tmp_path, blender="/nonexistent")
     assert not report["passed"] and report["organic_source"] == "authored"
+
+def test_pocong_v04_fixture_is_ready_for_build():
+    payload = load("pocong_v04.json")
+    s = AssetSpec.parse(payload)
+    assert organic_source(payload) == "archetype:shrouded_figure"
+    assert s.triangle_budget <= 40000
+    assert inspect_design(s)["missing"] == []
+    assert s == AssetSpec.parse(json.loads(json.dumps(s.to_dict())))
+
+def test_pocong_v04_is_shorter_than_the_hand_authored_v03():
+    v03 = (ROOT / "examples" / "pocong_v03.json").read_text().splitlines()
+    v04 = (ROOT / "examples" / "pocong_v04.json").read_text().splitlines()
+    assert len(v04) < len(v03) / 10
+
+def test_face_cavities_are_sockets_not_perforations():
+    # A cavity that reaches the back of the face leaves a detached shell in front of it, which
+    # the build's DISCONNECTED gate rejects. Found by a real build of pocong_v04.
+    face = _by_name(_shrouded())["face"]
+    front = min(l["center"][1] - l["radii"][1] for l in face["lobes"])
+    back = max(l["center"][1] + l["radii"][1] for l in face["lobes"])
+    thickness = back - front
+    for c in face["cutters"]:
+        remaining = back - (c["center"][1] + c["radii"][1])
+        assert remaining > .25 * thickness, f"cavity at z={c['center'][2]:.3f} perforates the face"

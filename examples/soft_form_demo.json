@@ -1,0 +1,20 @@
+{
+  "name": "soft_form_demo",
+  "category": "prop",
+  "style": "stylized",
+  "dimensions": [0.40, 0.35, 0.45],
+  "palette": "candy",
+  "seed": 3,
+  "triangle_budget": 9000,
+  "detail": 0.5,
+  "preview": true,
+  "resolution": 448,
+  "description": "a soft rounded plush cushion with a smaller top lobe",
+  "archetype": "soft_form",
+  "archetype_options": {
+    "blobs": [{"at": [0, 0, 0.34], "size": [1, 1, 0.68]},
+              {"at": [0, -0.15, 0.78], "size": [0.62, 0.62, 0.42]}],
+    "eyes": true,
+    "eye_glow": 0.0
+  }
+}

@@ -424,7 +424,7 @@ def _shrouded_loft(table,options,ctx):
 # calf, knee, hip, waist, chest, shoulder, neck, jaw, crown, then the knot.
 _SHROUDED={
     "builder":"shrouded_loft","parts":_shrouded_parts,"surface":"shroud","face":"face",
-    "profile":"character","band":(.18,.86),"blend":.04,"face_blend":.012,
+    "profile":"character","band":(.18,.86),"blend":.04,"face_blend":.018,
     "amplitude":.115,"folds":10,"twist":.9,"relax":.45,"reach":.085,
     "levels":[(.00,.085,.070),(.06,.075,.062),(.16,.105,.085),(.30,.110,.090),
               (.46,.135,.110),(.56,.120,.100),(.66,.150,.120),(.74,.155,.125),
@@ -436,8 +436,8 @@ _SHROUDED={
     "face_lobes":[((0,-.045,.885),(.062,.045,.070)),
                   ((0,-.050,.925),(.058,.035,.028)),
                   ((0,-.048,.848),(.048,.038,.030))],
-    "eye_cut":((.026,-.050,.900),(.022,.030,.008)),
-    "mouth_cut":((0,-.048,.855),(.020,.025,.007)),
+    "eye_cut":((.026,-.072,.900),(.022,.022,.008)),
+    "mouth_cut":((0,-.070,.855),(.020,.020,.007)),
     "eye_orb":((.026,-.040,.900),(.013,.013,.011)),
     "soil":[((0,0,.08),(.16,.14,.12),1.),((.06,-.08,.30),(.10,.09,.10),.7)],
 }
