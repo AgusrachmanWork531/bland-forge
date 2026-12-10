@@ -62,3 +62,76 @@ jobs:
           path: workspace/
           retention-days: 7
           if-no-files-found: warn
+  blender-modern:
+    # The EEVEE engine identifier changed in Blender 4.5 and the apt build above predates it,
+    # so pinned current releases are exercised here as well.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        blender: ['4.5.17', '5.3.1']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install runtime libraries (the apt Blender is used only for its dependencies)
+        run: |
+          for attempt in 1 2 3; do
+            if sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y -o Acquire::Retries=3 blender xvfb; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Cache Blender ${{ matrix.blender }}
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-${{ matrix.blender }}-linux-x64
+      - name: Download Blender ${{ matrix.blender }}
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          series=$(echo "${{ matrix.blender }}" | cut -d. -f1,2)
+          mkdir -p "$HOME/blender"
+          curl -fsSL --retry 3 --max-time 900 \
+            "https://download.blender.org/release/Blender${series}/blender-${{ matrix.blender }}-linux-x64.tar.xz" \
+            | tar -xJ -C "$HOME/blender" --strip-components=1
+      - name: Resolve the Blender executable without assuming its name
+        run: |
+          set -euo pipefail
+          bin=""
+          for candidate in "$HOME/blender/blender" "$HOME/blender/blender-launcher"; do
+            if [ -x "$candidate" ]; then bin="$candidate"; break; fi
+          done
+          if [ -z "$bin" ]; then
+            echo "no Blender executable found in $HOME/blender"; ls -la "$HOME/blender"; exit 1
+          fi
+          echo "BLENDER_BIN=$bin" >> "$GITHUB_ENV"
+      - run: |
+          "$BLENDER_BIN" --version
+      - run: |
+          "$BLENDER_BIN" --background --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
+      - run: python -m pip install -e '.[analysis,organic]'
+      - name: Organic v2 character path (carved cavities, radial wraps, clay views)
+        run: xvfb-run -a bland-forge build examples/pocong_v03.json --workspace workspace/modern --timeout 600
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+      - name: Organic v1 path
+        run: xvfb-run -a bland-forge build examples/capybara_organic.json --workspace workspace/modern --timeout 600
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+      - name: Non-organic path
+        run: xvfb-run -a bland-forge build examples/jeep.json --workspace workspace/modern
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blender-${{ matrix.blender }}-evidence
+          path: workspace/
+          retention-days: 7
+          if-no-files-found: warn
