@@ -1239,6 +1239,25 @@
         "view": "back",
         "min_visible_fraction": 0.06
       }
+    ],
+    "auto_repair": true,
+    "preview_checks": [
+      {
+        "view": "front",
+        "metric": "coverage",
+        "min": 0.1,
+        "max": 0.8
+      },
+      {
+        "view": "front",
+        "metric": "silhouette_symmetry",
+        "min": 0.55
+      },
+      {
+        "view": "hero",
+        "metric": "contrast_std",
+        "min": 0.03
+      }
     ]
   }
 }

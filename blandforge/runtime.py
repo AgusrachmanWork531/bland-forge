@@ -1,5 +1,6 @@
 """Subprocess isolation, bounded retries, atomic reports and local asset history."""
 import hashlib
+import copy
 import json
 import os
 from pathlib import Path
@@ -55,6 +56,34 @@ def preview_report(folder, names):
             defects.append({"code":"PREVIEW_ANALYSIS","detail":f"{n}: {exc}"})
     return {"status":"fail" if defects else "pass","views":views,"defects":defects}
 
+def evaluate_preview_checks(preview,checks):
+    if not checks: return []
+    failures=[]
+    for check in checks:
+        value=preview.get("views",{}).get(check["view"]+".png",{}).get(check["metric"])
+        if value is None or not check["min"]<=value<=check["max"]:
+            failures.append({"code":"PREVIEW_METRIC","detail":{**check,"actual":value}})
+    return failures
+
+def repair_organic(spec,report):
+    """Opt-in targeted quality repair; never increase total asset triangle budget."""
+    if spec.organic is None or not spec.organic["auto_repair"]: return None
+    defects=report.get("defects",[])
+    if not defects or any(d["code"]!="SURFACE_ERROR" for d in defects): return None
+    cfg=copy.deepcopy(spec.organic)
+    targets={d["detail"] for d in defects}
+    changed=False
+    if cfg["resolution"]<160:
+        cfg["resolution"]=min(160,cfg["resolution"]+16); changed=True
+    allocated=sum(x["budget"] for x in cfg["surfaces"]+cfg["details"]+cfg["sweeps"])
+    spare=spec.triangle_budget-allocated
+    for part in cfg["surfaces"]:
+        if part["name"] in targets and spare>0:
+            delta=min(spare,max(64,part["budget"]//4),100000-part["budget"])
+            if delta>0:
+                part["budget"]+=delta; spare-=delta; changed=True
+    return replace(spec,organic=cfg) if changed else None
+
 def plan_asset(data):
     spec=AssetSpec.parse(data)
     if spec.organic is not None:
@@ -108,6 +137,12 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
                     evidence=json.loads(organic_report.read_text()) if organic_report.is_file() else {
                         "passed":False,"defects":[{"code":"ORGANIC_EXECUTION","detail":(folder/"organic.log").read_text(errors="replace")[-4000:]}]}
                     reports.append({"attempt":i+1,**evidence})
+                    repaired=repair_organic(current,evidence)
+                    if repaired is not None and i+1<attempts:
+                        reports[-1]["repair"]={"next_resolution":repaired.organic["resolution"],
+                                                "next_surface_budgets":{s["name"]:s["budget"] for s in repaired.organic["surfaces"]}}
+                        current=repaired
+                        continue
                     break
                 if not json.loads(organic_report.read_text())["passed"]:
                     reports.append({"attempt":i+1,**json.loads(organic_report.read_text())})
@@ -126,6 +161,11 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
             names=["asset.blend","asset.fbx","asset.glb"]+(["organic_source.glb","organic.json"] if current.organic is not None else [])+(["hero.png","front.png","side.png","back.png","top.png"] if current.preview else [])
             if all((folder/n).is_file() and (folder/n).stat().st_size for n in names):
                 preview=preview_report(folder,[n for n in names if n.endswith(".png")]) if current.preview else {"status":"not_requested"}
+                if current.organic is not None:
+                    failures=evaluate_preview_checks(preview,current.organic["preview_checks"])
+                    if failures:
+                        preview["status"]="fail"
+                        preview.setdefault("defects",[]).extend(failures)
                 reports[-1]["preview_analysis"]=preview
                 if preview["status"]=="fail":
                     reports[-1]["passed"]=False

@@ -26,3 +26,5 @@ Without Blender:
     python -m blandforge.organic_geometry --spec examples/capybara_organic.json --out workspace/host
 
 Optional visibility_checks entries name an existing object, view (front/back/side/top/hero) and min_visible_fraction. Blender tests up to 192 deterministic vertex samples per feature using a combined BVH. This is a vertex visibility proxy, not screen-area measurement or an aesthetic judgment. Declare only meaningful checks for the design.
+
+Optional auto_repair=true allows a bounded retry only on SURFACE_ERROR. It raises grid resolution and allocates unused asset triangles to the failed surface without relaxing the residual threshold or raising the total budget. Other faults remain explicit. Optional preview_checks require preview=true and compare actual OpenCV metrics to caller-specified ranges (coverage, brightness_mean, contrast_std, edge_density, silhouette_symmetry). Missing metrics fail a declared check. These proxies cannot certify art quality.

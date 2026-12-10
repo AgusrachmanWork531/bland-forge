@@ -57,3 +57,37 @@ def test_custom_high_detail_no_silent_16_segment_cap():
     from blandforge.design import generate
     s=AssetSpec.parse({"name":"detail","category":"prop","detail":1,"components":[{"name":"body","shape":"sphere","center":[0,0,0],"size":[1,1,1],"segments":48}]})
     assert generate(s)[0].segments==48
+
+@pytest.mark.parametrize("file",["capybara_organic.json","capybara_professional.json"])
+def test_actual_capybara_geometry(file,tmp_path):
+    pytest.importorskip("vtk");pytest.importorskip("skimage");pytest.importorskip("trimesh")
+    from blandforge.organic_geometry import generate_geometry,export_glb
+    data=json.loads((Path(__file__).parent.parent/"examples"/file).read_text())
+    s=AssetSpec.parse(data)
+    items,report=generate_geometry(s)
+    assert report["passed"],report
+    assert report["triangles"]<=s.triangle_budget
+    assert report["objects"]["plush_shell"]["components"]==1
+    export_glb(items,tmp_path/"capybara.glb")
+
+def test_repair_never_increases_total_budget():
+    from blandforge.runtime import repair_organic
+    d=sample();d["organic"]["auto_repair"]=True
+    s=AssetSpec.parse(d)
+    fixed=repair_organic(s,{"defects":[{"code":"SURFACE_ERROR","detail":"shell"}]})
+    assert fixed is not None
+    assert fixed.organic["resolution"]>s.organic["resolution"]
+    assert sum(x["budget"] for x in fixed.organic["surfaces"]+fixed.organic["details"]+fixed.organic["sweeps"])<=s.triangle_budget
+    assert fixed.organic["surfaces"][0]["max_error"]==s.organic["surfaces"][0]["max_error"]
+    assert repair_organic(s,{"defects":[{"code":"NONMANIFOLD","detail":"shell"}]}) is None
+
+def test_preview_metric_gate():
+    from blandforge.runtime import evaluate_preview_checks
+    check={"view":"front","metric":"coverage","min":.15,"max":.8}
+    assert evaluate_preview_checks({"views":{"front.png":{"coverage":.3}}},[check])==[]
+    assert evaluate_preview_checks({"views":{"front.png":{"coverage":.03}}},[check])[0]["code"]=="PREVIEW_METRIC"
+    assert evaluate_preview_checks({"views":{}},[check])[0]["code"]=="PREVIEW_METRIC"
+
+def test_visibility_rejects_unknown_feature():
+    d=sample();d["organic"]["visibility_checks"]=[{"object":"unknown","view":"front"}]
+    with pytest.raises(ValueError): AssetSpec.parse(d)

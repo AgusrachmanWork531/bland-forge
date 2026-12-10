@@ -51,7 +51,7 @@ def material(x):
 
 def validate_organic(data,budget):
     if data is None: return None
-    data=obj(data,("version","resolution","surfaces","details","sweeps","max_fit_distortion","visibility_checks"),
+    data=obj(data,("version","resolution","surfaces","details","sweeps","max_fit_distortion","visibility_checks","preview_checks","auto_repair"),
              ("surfaces",))
     version=integer(data.get("version",1),1,1)
     resolution=integer(data.get("resolution",112),48,160)
@@ -117,5 +117,18 @@ def validate_organic(data,budget):
         checks.append({"object":check["object"],"view":check["view"],
                        "min_visible_fraction":num(check.get("min_visible_fraction",.08),.01,1)})
     result["visibility_checks"]=checks
+    preview_checks=[]
+    metrics={"coverage","contrast_std","brightness_mean","edge_density","silhouette_symmetry"}
+    for check in seq(data.get("preview_checks",[]),0,32):
+        check=obj(check,("view","metric","min","max"),("view","metric"))
+        if check["view"] not in ("front","back","side","top","hero") or check["metric"] not in metrics:
+            raise ValueError("invalid preview check")
+        lower=num(check.get("min",0),0,1); upper=num(check.get("max",1),0,1)
+        if lower>upper: raise ValueError("preview minimum exceeds maximum")
+        preview_checks.append({"view":check["view"],"metric":check["metric"],"min":lower,"max":upper})
+    result["preview_checks"]=preview_checks
+    auto=data.get("auto_repair",False)
+    if type(auto) is not bool: raise ValueError("auto_repair must be boolean")
+    result["auto_repair"]=auto
     if allocated>budget: raise ValueError(f"allocated organic triangle budgets {allocated} exceed asset budget {budget}")
     return result

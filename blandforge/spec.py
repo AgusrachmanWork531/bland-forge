@@ -62,6 +62,8 @@ class AssetSpec:
         organic = validate_organic(s.organic,s.triangle_budget)
         if organic is not None and components:
             raise ValueError("choose organic or components, not both")
+        if organic is not None and organic["preview_checks"] and not s.preview:
+            raise ValueError("preview checks require preview=true")
         return cls(**{**asdict(s), "dimensions": dims, "components": components, "organic": organic})
 
     def to_dict(self):
