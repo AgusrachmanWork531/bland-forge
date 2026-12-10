@@ -247,7 +247,11 @@ def _lobe_body(table,options,ctx):
     the single surface named by the table.
     """
     lobes,details,sweeps=table["rows"](table,options)
-    _fit_to_envelope(lobes,details,envelope(ctx["dimensions"]))
+    target=envelope(ctx["dimensions"])
+    _fit_to_envelope(lobes,details,target)
+    for s in sweeps:
+        # A wrap's height is declared as a fraction so it survives the envelope normalisation.
+        if "z_fraction" in s: s["wrap"]["z"]=s.pop("z_fraction")*target[2]
     colors=PALETTES[ctx["palette"]]
     glow=options.get("eye_glow",0.)
     extras=details+sweeps
@@ -277,7 +281,41 @@ def _lobe_body(table,options,ctx):
     out["requirements"]=_requirements(out,ctx["preview"])
     return out
 
-TABLES={"quadruped":_QUADRUPED}
+def _soft_form_rows(table,options):
+    """Expand the broad, shallow path: proportional blobs, optional eyes, optional straps.
+
+    Deliberately shallower than authoring lobes by hand -- positions and sizes only, no power,
+    rotation or per-lobe colour -- so it stays a short payload rather than a second DSL.
+    """
+    lobes=[]
+    for blob in options["blobs"]:
+        x,y,z=blob["at"]; sx,sy,sz=blob["size"]
+        lobes.append({"center":[x*.5,y*.5,z],"radii":[sx*.5,sy*.5,sz*.5]})
+    details=[]
+    if options["eyes"]:
+        eye=table["eyes"]
+        for nm,side in (("eye_left",-1),("eye_right",1)):
+            details.append({"name":nm,"radii":[eye["radius"]]*3,"glows":True,
+                            "anchor":{"surface":table["surface"],
+                                      "xz":[side*eye["xz"][0],eye["xz"][1]],
+                                      "side":"front","offset":.004}})
+    sweeps=[]
+    for i in range(options["straps"]):
+        sweeps.append({"name":f"strap_{i+1}","z_fraction":table["straps"][i],
+                       "width":.03,"depth":.012,"closed":True,
+                       "wrap":{"surface":table["surface"],"center":[0,0],
+                               "offset":.01,"max_inside_fraction":.05}})
+    return lobes,details,sweeps
+
+# A unit box in canonical space: x and y in [-.5, .5], z in [0, 1], then normalised to the envelope.
+_SOFT_FORM={
+    "builder":"lobe_body","rows":_soft_form_rows,"surface":"body",
+    "profile":"neutral","band":(.30,.76),"blend":.045,
+    "eyes":{"xz":(.12,.62),"radius":.05},
+    "straps":(.35,.65),
+}
+
+TABLES={"quadruped":_QUADRUPED,"soft_form":_SOFT_FORM}
 _BUILDERS={"lobe_body":_lobe_body}
 
 def minimum_budget(archetype,options):

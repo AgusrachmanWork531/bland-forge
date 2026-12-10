@@ -142,3 +142,48 @@ def test_budget_below_the_archetype_minimum_names_the_minimum():
     with pytest.raises(ValueError, match=str(need)):
         build_archetype("quadruped", validate_archetype_options("quadruped", {}),
                         **{**QUAD, "triangle_budget": 100})
+
+SOFT = dict(dimensions=(0.40, 0.35, 0.45), triangle_budget=9000,
+            palette="candy", seed=3, detail=.5, preview=True)
+
+def _soft(**overrides):
+    return build_archetype("soft_form", validate_archetype_options("soft_form", overrides), **SOFT)
+
+def test_soft_form_default_blob_validates():
+    assert validate_organic(_soft(), SOFT["triangle_budget"]) is not None
+
+def test_soft_form_maps_each_blob_to_a_lobe():
+    organic = _soft(blobs=[{"at": [0, 0, .35], "size": [1, 1, .7]},
+                           {"at": [0, -.3, .75], "size": [.6, .6, .5]}])
+    assert len(organic["surfaces"]) == 1 and len(organic["surfaces"][0]["lobes"]) == 2
+
+def test_soft_form_eyes_become_anchored_details_with_emission():
+    organic = _soft(eyes=True, eye_glow=.5)
+    eyes = [d for d in organic["details"] if "anchor" in d]
+    assert len(eyes) == 2
+    assert all(d["material"]["emission_strength"] > 0 for d in eyes)
+    assert "emission" in organic["requirements"]
+
+def test_soft_form_uses_the_same_builder_as_quadruped():
+    from blandforge.archetype import TABLES
+    assert TABLES["soft_form"]["builder"] == TABLES["quadruped"]["builder"]
+
+def test_soft_form_straps_become_wrapped_sweeps():
+    organic = _soft(straps=2)
+    assert len(organic["sweeps"]) == 2
+    assert all(s["closed"] and "wrap" in s for s in organic["sweeps"])
+    assert "surface_wrap" in organic["requirements"]
+
+def test_soft_form_aspect_is_normalised():
+    assert _aspect_error(_soft(), SOFT["dimensions"]) < 1.02
+
+@pytest.mark.parametrize("archetype", ["quadruped", "soft_form"])
+@pytest.mark.parametrize("detail", [0.0, 1.0])
+def test_detail_extremes_produce_a_valid_block(archetype, detail):
+    dims = {"quadruped": (0.45, 1.10, 0.70), "soft_form": (0.40, 0.35, 0.45)}[archetype]
+    organic = build_archetype(archetype, validate_archetype_options(archetype, {}),
+                              dimensions=dims, triangle_budget=18000, palette="cool",
+                              seed=5, detail=detail, preview=True)
+    assert 48 <= organic["resolution"] <= 160
+    assert organic["surfaces"][0]["lobes"]
+    assert validate_organic(organic, 18000) is not None
