@@ -9,7 +9,7 @@ from .runtime import plan_asset, build_asset, history
 mcp=FastMCP("Bland Forge")
 ROOT=Path(os.environ.get("BLAND_FORGE_WORKSPACE","workspace")).expanduser().resolve()
 RUN_PATTERN=re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
-VIEWS=("hero","front","side","back","top")
+VIEWS=("hero","front","side","back","top","clay_front","clay_hero")
 
 def run_dir(run_id):
     if not isinstance(run_id,str) or not RUN_PATTERN.fullmatch(run_id):
@@ -24,12 +24,20 @@ def read_report(run_id):
 def summarize(report):
     return {"run_id":report["run_id"],"passed":report["passed"],
             "attempts":[{"attempt":a["attempt"],"passed":a["passed"],"triangles":a.get("triangles"),"defects":a["defects"]} for a in report["attempts"]],
-            "artifacts":report["artifacts"],"certification":report["certification"]}
+            "artifacts":report["artifacts"],"certification":report["certification"],
+            "design_preflight":report.get("design_preflight"),"approval":report.get("approval")}
 
 @mcp.tool()
 def plan_model(spec: dict) -> dict:
     """Create deterministic component plan from validated asset spec; no Blender required."""
     return plan_asset(spec)
+
+@mcp.tool()
+def inspect_design_capabilities(spec: dict) -> dict:
+    """Check requested and inferred design requirements before spending compute."""
+    from .spec import AssetSpec
+    from .design_review import inspect_design
+    return inspect_design(AssetSpec.parse(spec))
 
 @mcp.tool()
 def inspect_spatial_relations(spec: dict) -> dict:
@@ -86,7 +94,8 @@ def inspect_design_quality(run_id: str) -> dict:
             "organic_quality":o.get("objects",{}),"fit_distortion":o.get("fit_distortion"),
             "visibility_checks":a.get("visibility_checks",[]),
             "render_analysis":a.get("preview_analysis",{"status":"not_run"}),
-            "artistic_status":"requires review","roblox_status":"requires Studio import and acceptance"}
+            "artistic_status":"requires review","roblox_status":"requires Studio import and acceptance",
+            "design_preflight":r.get("design_preflight"),"approval":r.get("approval")}
 
 @mcp.tool()
 def evaluate_semantics(run_id: str, view: str="hero") -> dict:
@@ -129,6 +138,8 @@ def suggest_geometry_repair(run_id: str) -> dict:
             "PART_BUDGET":"Reduce this component's detail; do not silently increase the asset budget.",
             "DISCONNECTED":"Check overlap between organic lobes; repair the affected surface.",
             "OCCLUDED_FEATURE":"Inspect the named part and view, then correct its surface offset or placement.",
+            "WRAP_PENETRATION":"Adjust radial offset, cross section or wrap position; inspect the entire circumference.",
+            "DESIGN_CAPABILITY_MISSING":"Replace the unsupported visual approximation with the required modeling operation.",
             "EXECUTION":"Inspect runtime or timeout failure."}
     a=read_report(run_id)["attempts"][-1]
     return {"repairs":[{**d,"recommendation":advice.get(d["code"],"Inspect the reported failure.")} for d in a["defects"]]}

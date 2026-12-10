@@ -14,6 +14,7 @@ from dataclasses import replace
 from .spec import AssetSpec
 from .design import generate
 from .spatial import inspect_plan, silhouette
+from .design_review import inspect_design, approval
 
 def locate_blender(explicit=None):
     candidate=explicit or os.environ.get("BLENDER_BIN") or shutil.which("blender")
@@ -86,16 +87,17 @@ def repair_organic(spec,report):
 
 def plan_asset(data):
     spec=AssetSpec.parse(data)
+    design=inspect_design(spec)
     if spec.organic is not None:
         cfg=spec.organic
         entries=cfg["surfaces"]+cfg["details"]+cfg["sweeps"]
         graph={x["name"]:x.get("anchor",{}).get("surface") for x in entries}
-        return {"spec":spec.to_dict(),"parts":entries,"spatial":{"graph":graph,"parts":len(entries),
+        return {"spec":spec.to_dict(),"design_preflight":design,"parts":entries,"spatial":{"graph":graph,"parts":len(entries),
                  "allocated_triangles":sum(x["budget"] for x in entries),"contact_warnings":[],
                  "visibility_checks":cfg["visibility_checks"],"method":"declarative organic plan; surface projection checked during build"},
                 "silhouettes":{},"limitations":["Use actual render metrics after build; organic plan has no AABB silhouette."]}
     parts=generate(spec)
-    return {"spec":spec.to_dict(),"parts":[p.to_dict() for p in parts],
+    return {"spec":spec.to_dict(),"design_preflight":design,"parts":[p.to_dict() for p in parts],
             "spatial":inspect_plan(parts,spec.dimensions),
             "silhouettes":{n:silhouette(parts,a) for n,a in [("front",(0,2)),("side",(1,2)),("top",(0,1))]}}
 
@@ -116,12 +118,22 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
     spec=AssetSpec.parse(data)
     if type(attempts) is not int or not 1<=attempts<=5 or not 1<=timeout<=900:
         raise ValueError("invalid attempts or timeout")
-    exe=locate_blender(blender)
+    design=inspect_design(spec)
     root=Path(workspace).expanduser().resolve()
     root.mkdir(parents=True,exist_ok=True)
     run=Path(tempfile.mkdtemp(prefix=spec.name+"-",dir=root))
     worker=Path(__file__).with_name("blender_worker.py")
     current=spec; reports=[]; artifacts={}
+    if design["missing"]:
+        report={"run_id":run.name,"passed":False,"workspace":str(run),
+                "attempts":[{"attempt":1,"passed":False,"defects":[{"code":"DESIGN_CAPABILITY_MISSING","detail":design["missing"]}]}],
+                "artifacts":{},"spec":spec.to_dict(),"effective_spec":spec.to_dict(),
+                "design_preflight":design,"approval":approval(design,False),
+                "certification":"blocked: design capability missing"}
+        atomic_json(run/"report.json",report)
+        remember(root,spec,report)
+        return report
+    exe=locate_blender(blender)
     for i in range(attempts):
         folder=run/f"attempt-{i+1}"
         folder.mkdir()
@@ -159,6 +171,8 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
         reports.append({"attempt":i+1,"detail":current.detail,**geo})
         if geo["passed"]:
             names=["asset.blend","asset.fbx","asset.glb"]+(["organic_source.glb","organic.json"] if current.organic is not None else [])+(["hero.png","front.png","side.png","back.png","top.png"] if current.preview else [])
+            if current.organic is not None and current.organic["version"]==2 and current.preview:
+                names+=["clay_front.png","clay_hero.png"]
             if all((folder/n).is_file() and (folder/n).stat().st_size for n in names):
                 preview=preview_report(folder,[n for n in names if n.endswith(".png")]) if current.preview else {"status":"not_requested"}
                 if current.organic is not None:
@@ -182,7 +196,8 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
         else:
             break
     passed=bool(artifacts) and reports[-1]["passed"]
-    report={"run_id":run.name,"passed":passed,"workspace":str(run),"attempts":reports,"artifacts":artifacts,"spec":spec.to_dict(),"effective_spec":current.to_dict(),"certification":"technical only; aesthetics and Roblox import not verified"}
+    report={"run_id":run.name,"passed":passed,"workspace":str(run),"attempts":reports,"artifacts":artifacts,"spec":spec.to_dict(),"effective_spec":current.to_dict(),"design_preflight":design,"approval":approval(design,passed),
+            "certification":"technical only; aesthetics and Roblox import not verified"}
     atomic_json(run/"report.json",report)
     remember(root,spec,report)
     return report

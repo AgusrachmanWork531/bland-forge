@@ -259,14 +259,19 @@ def render_views(objects,spec,out):
     scene.render.film_transparent=True
     if spec.organic is not None:
         scene.view_settings.view_transform="AgX"
-        scene.view_settings.exposure=-1.35
+        profile=spec.organic["render_profile"]
+        scene.view_settings.exposure={"legacy":-1.35,"neutral":0.65,"character":0.4,"studio":-0.65}[profile]
         scene.view_settings.gamma=1.0
     if scene.world is None: scene.world=bpy.data.worlds.new("World")
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes.get("Background")
     bg.inputs[0].default_value=(.35,.35,.35,1); bg.inputs[1].default_value=.5
     d=max(spec.dimensions); target=(0,0,spec.dimensions[2]/2)
-    for xyz,power,size in [((d,-d,2*d),350*d*d,1.4*d),((-d,-d,d),160*d*d,d),((0,d,2*d),220*d*d,d)]:
+    lights=[((d,-d,2*d),350*d*d,1.4*d),((-d,-d,d),160*d*d,d),((0,d,2*d),220*d*d,d)]
+    if spec.organic is not None and spec.organic["render_profile"] in ("neutral","character"):
+        lights=[((d,-2*d,1.3*d),440*d*d,1.6*d),((-d,-1.4*d,.65*d),280*d*d,1.3*d),
+                ((0,1.5*d,1.4*d),340*d*d,1.6*d),((0,-.4*d,-.4*d),80*d*d,d)]
+    for xyz,power,size in lights:
         bpy.ops.object.light_add(type="AREA",location=xyz)
         light=bpy.context.object
         light.data.energy=power; light.data.shape="DISK"; light.data.size=size
@@ -330,7 +335,25 @@ def main():
         # Keep portable FBX/GLB materials separate from native procedural fabric.
         apply_fabric(objects,spec)
         bpy.ops.wm.save_as_mainfile(filepath=str(out/"asset.blend"))
-    if spec.preview: render_views(objects,spec,out)
+    if spec.preview:
+        render_views(objects,spec,out)
+        if spec.organic is not None and spec.organic["version"]==2:
+            # Independent clay pass: same camera and illumination, no materials disguising shape.
+            scene=bpy.context.scene
+            clay=bpy.data.materials.new("QA clay"); clay.diffuse_color=(.45,.45,.45,1)
+            clay.use_nodes=True
+            bs=clay.node_tree.nodes.get("Principled BSDF")
+            bs.inputs["Base Color"].default_value=(.45,.45,.45,1)
+            bs.inputs["Roughness"].default_value=.75
+            scene.view_layers[0].material_override=clay
+            for name,pos in {"clay_front":(0,-3*max(spec.dimensions),spec.dimensions[2]/2),
+                             "clay_hero":(2*max(spec.dimensions),-3*max(spec.dimensions),1.8*max(spec.dimensions))}.items():
+                camera=camera_at(scene,(0,0,spec.dimensions[2]/2),pos,max(spec.dimensions)*1.3)
+                fit_camera_to_asset(camera,objects)
+                scene.render.filepath=str(out/(name+".png"))
+                bpy.ops.render.render(write_still=True)
+                scene.camera=None; bpy.data.objects.remove(camera,do_unlink=True)
+            scene.view_layers[0].material_override=None
 
 if __name__=="__main__":
     main()

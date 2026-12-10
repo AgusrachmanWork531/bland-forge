@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bland-forge"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first procedural Blender asset pipeline for text-only agents"
 requires-python = ">=3.10"
 dependencies = []
