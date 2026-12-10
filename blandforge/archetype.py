@@ -465,3 +465,15 @@ def build_archetype(archetype,options,*,dimensions,triangle_budget,palette,seed,
          "seed":seed,"detail":detail,"preview":preview}
     table=TABLES[archetype]
     return _BUILDERS[table["builder"]](table,options,ctx)
+
+def organic_source(data):
+    """Where a payload's organic block came from, so the precedence rule is never silent.
+
+    A property of the payload, not of the parsed spec: once an archetype has been expanded, the
+    spec is indistinguishable from one whose organic was authored by hand, and that is exactly
+    what re-feeding a planned block makes it.
+    """
+    archetype=data.get("archetype")
+    if data.get("organic") is not None:
+        return "authored+archetype:"+archetype if archetype else "authored"
+    return "archetype:"+archetype if archetype else "components"

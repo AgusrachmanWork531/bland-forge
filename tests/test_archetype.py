@@ -91,7 +91,7 @@ def test_clamp_keeps_a_tiny_proportional_radius_legal():
     assert clamp(0.5, .01, 10) == 0.5
 
 from blandforge.organic_spec import validate_organic
-from blandforge.archetype import build_archetype, minimum_budget, allocate
+from blandforge.archetype import build_archetype, minimum_budget, allocate, organic_source
 
 QUAD = dict(dimensions=(0.45, 1.10, 0.70), triangle_budget=18000,
             palette="forest", seed=11, detail=.6, preview=True)
@@ -279,3 +279,78 @@ def test_every_archetype_names_its_minimum_when_the_budget_is_too_small(archetyp
     with pytest.raises(ValueError, match=str(need)):
         build_archetype(archetype, options, dimensions=dims, triangle_budget=need - 1,
                         palette="cool", seed=1, detail=.6, preview=True)
+
+import json
+from pathlib import Path
+from blandforge.spec import AssetSpec
+from blandforge.design_review import inspect_design
+
+ROOT = Path(__file__).parent.parent
+def load(name):
+    return json.loads((ROOT / "examples" / name).read_text())
+
+PAYLOAD = {"name": "quad_demo", "category": "animal", "dimensions": [0.45, 1.10, 0.70],
+           "palette": "forest", "seed": 11, "triangle_budget": 18000, "detail": 0.6,
+           "preview": True, "resolution": 384, "description": "a small round four-legged creature",
+           "archetype": "quadruped"}
+
+def test_archetype_payload_expands_to_a_validated_organic_block():
+    s = AssetSpec.parse(PAYLOAD)
+    assert s.archetype == "quadruped"
+    assert s.organic is not None and s.organic["surfaces"][0]["lobes"]
+
+def test_options_are_defaulted_on_the_parsed_spec():
+    assert AssetSpec.parse(PAYLOAD).archetype_options["build"] == "stocky"
+
+def test_roundtrip_survives_expansion():
+    s = AssetSpec.parse(PAYLOAD)
+    assert s == AssetSpec.parse(json.loads(json.dumps(s.to_dict())))
+
+def test_authored_organic_wins_and_the_archetype_stays_as_provenance():
+    v03 = load("pocong_v03.json")
+    # These dimensions are invalid for shrouded_figure, so this parses only if the authored
+    # organic took precedence and the envelope check was never reached.
+    s = AssetSpec.parse({**PAYLOAD, "triangle_budget": v03["triangle_budget"],
+                         "organic": v03["organic"], "archetype": "shrouded_figure"})
+    assert s.archetype == "shrouded_figure"
+    assert s.organic == AssetSpec.parse(v03).organic
+    assert organic_source({**PAYLOAD, "organic": v03["organic"],
+                           "archetype": "shrouded_figure"}) == "authored+archetype:shrouded_figure"
+
+def test_archetype_with_components_is_rejected():
+    with pytest.raises(ValueError, match="organic or components"):
+        AssetSpec.parse({**PAYLOAD, "components": [
+            {"name": "crate", "shape": "box", "center": [0, 0, .5], "size": [1, 1, 1]}]})
+
+def test_implausible_dimensions_are_refused_before_geometry():
+    with pytest.raises(ValueError, match="0.15"):
+        AssetSpec.parse({**PAYLOAD, "archetype": "shrouded_figure", "dimensions": [1, 1, 1]})
+
+def test_options_without_an_archetype_are_rejected():
+    with pytest.raises(ValueError, match="archetype_options without archetype"):
+        AssetSpec.parse({**{k: v for k, v in PAYLOAD.items() if k != "archetype"},
+                         "archetype_options": {"build": "plump"}})
+
+def test_preview_false_yields_no_preview_checks():
+    assert AssetSpec.parse({**PAYLOAD, "preview": False}).organic["preview_checks"] == []
+
+@pytest.mark.parametrize("fixture", ["jeep.json", "capybara_organic.json", "pocong_v03.json"])
+def test_existing_fixtures_parse_unchanged_and_declare_no_archetype(fixture):
+    s = AssetSpec.parse(load(fixture))
+    assert s.archetype is None and s.archetype_options == {}
+    assert s == AssetSpec.parse(json.loads(json.dumps(s.to_dict())))
+
+def test_description_promising_glow_with_glow_off_is_blocked_by_preflight():
+    s = AssetSpec.parse({**PAYLOAD, "description": "a creature with glowing eyes",
+                         "archetype_options": {"eye_glow": 0.0}})
+    assert inspect_design(s)["missing"] == ["emission"]
+    assert inspect_design(s)["status"] == "blocked"
+
+def test_source_says_archetype_when_expanded():
+    assert organic_source(PAYLOAD) == "archetype:quadruped"
+
+def test_source_says_authored_when_the_payload_carried_organic():
+    assert organic_source(load("pocong_v03.json")) == "authored"
+
+def test_source_says_components_for_a_non_organic_asset():
+    assert organic_source(load("jeep.json")) == "components"

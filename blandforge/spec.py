@@ -32,6 +32,8 @@ class AssetSpec:
     description: str = ""
     components: tuple = ()
     organic: dict | None = None
+    archetype: str | None = None
+    archetype_options: dict | None = None
 
     @classmethod
     def parse(cls, data):
@@ -58,13 +60,26 @@ class AssetSpec:
         if not isinstance(s.description, str) or len(s.description) > 2000:
             raise ValueError("description must be a string of at most 2000 characters")
         components = validate_components(s.components)
+        # Imported inside parse: archetype imports PALETTES from this module.
+        from .archetype import validate_archetype_options, check_envelope, build_archetype
+        archetype_options = validate_archetype_options(s.archetype, s.archetype_options)
+        raw = s.organic
+        # Authored organic wins. An archetype beside it is kept as provenance, not expanded, which
+        # is also the hand-refinement path: plan, copy the block, edit, feed it back.
+        if raw is None and s.archetype is not None:
+            check_envelope(s.archetype, dims)
+            raw = build_archetype(s.archetype, archetype_options, dimensions=dims,
+                                  triangle_budget=s.triangle_budget, palette=s.palette,
+                                  seed=s.seed, detail=s.detail, preview=s.preview)
         from .organic_spec import validate_organic
-        organic = validate_organic(s.organic,s.triangle_budget)
+        # Generated and authored blocks go through the very same validator.
+        organic = validate_organic(raw, s.triangle_budget)
         if organic is not None and components:
             raise ValueError("choose organic or components, not both")
         if organic is not None and organic["preview_checks"] and not s.preview:
             raise ValueError("preview checks require preview=true")
-        return cls(**{**asdict(s), "dimensions": dims, "components": components, "organic": organic})
+        return cls(**{**asdict(s), "dimensions": dims, "components": components, "organic": organic,
+                      "archetype_options": archetype_options})
 
     def to_dict(self):
         return asdict(self)
