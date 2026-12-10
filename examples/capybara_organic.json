@@ -1,0 +1,1212 @@
+{
+  "name": "capybara-backpack-organic",
+  "category": "accessory",
+  "style": "stylized",
+  "dimensions": [
+    0.3,
+    0.23,
+    0.39
+  ],
+  "palette": "warm",
+  "seed": 88,
+  "triangle_budget": 12000,
+  "detail": 1,
+  "preview": true,
+  "resolution": 512,
+  "description": "Cute caramel capybara plush backpack with integrated shell, broad muzzle, glossy eyes, fabric pocket, padded straps and mandarin accent.",
+  "organic": {
+    "version": 1,
+    "resolution": 144,
+    "max_fit_distortion": 2.5,
+    "surfaces": [
+      {
+        "name": "plush_shell",
+        "budget": 4600,
+        "material": {
+          "color": "#B9804F",
+          "roughness": 0.9,
+          "profile": "plush",
+          "metallic": 0
+        },
+        "lobes": [
+          {
+            "center": [
+              0,
+              0.015,
+              0.43
+            ],
+            "radii": [
+              0.385,
+              0.275,
+              0.405
+            ],
+            "color": "#B9804F",
+            "power": 2
+          },
+          {
+            "center": [
+              0,
+              -0.04,
+              0.69
+            ],
+            "radii": [
+              0.397,
+              0.248,
+              0.275
+            ],
+            "color": "#C9905C",
+            "power": 2.65
+          },
+          {
+            "center": [
+              0,
+              -0.224,
+              0.615
+            ],
+            "radii": [
+              0.26,
+              0.183,
+              0.148
+            ],
+            "color": "#E6BA8B",
+            "power": 2
+          },
+          {
+            "center": [
+              -0.322,
+              -0.035,
+              0.875
+            ],
+            "radii": [
+              0.08,
+              0.078,
+              0.102
+            ],
+            "color": "#AA774D",
+            "power": 2
+          },
+          {
+            "center": [
+              0.322,
+              -0.035,
+              0.875
+            ],
+            "radii": [
+              0.08,
+              0.078,
+              0.102
+            ],
+            "color": "#AA774D",
+            "power": 2
+          },
+          {
+            "center": [
+              -0.327,
+              -0.085,
+              0.255
+            ],
+            "radii": [
+              0.117,
+              0.13,
+              0.185
+            ],
+            "color": "#AA774D",
+            "power": 2
+          },
+          {
+            "center": [
+              0.327,
+              -0.085,
+              0.255
+            ],
+            "radii": [
+              0.117,
+              0.13,
+              0.185
+            ],
+            "color": "#AA774D",
+            "power": 2
+          },
+          {
+            "center": [
+              -0.19,
+              -0.084,
+              0.079
+            ],
+            "radii": [
+              0.144,
+              0.175,
+              0.084
+            ],
+            "color": "#9D6943",
+            "power": 2
+          },
+          {
+            "center": [
+              0.19,
+              -0.084,
+              0.079
+            ],
+            "radii": [
+              0.144,
+              0.175,
+              0.084
+            ],
+            "color": "#9D6943",
+            "power": 2
+          }
+        ],
+        "blend": 0.045,
+        "max_error": 0.015
+      },
+      {
+        "name": "soft_pocket",
+        "budget": 1000,
+        "material": {
+          "color": "#DDB187",
+          "roughness": 0.9,
+          "profile": "fabric",
+          "metallic": 0
+        },
+        "lobes": [
+          {
+            "center": [
+              0,
+              -0.228,
+              0.294
+            ],
+            "radii": [
+              0.255,
+              0.129,
+              0.151
+            ],
+            "color": "#DDB187",
+            "power": 3.1
+          }
+        ],
+        "blend": 0.012,
+        "max_error": 0.025
+      },
+      {
+        "name": "ergonomic_back_pad",
+        "budget": 640,
+        "material": {
+          "color": "#A5724B",
+          "roughness": 0.9,
+          "profile": "fabric",
+          "metallic": 0
+        },
+        "lobes": [
+          {
+            "center": [
+              0,
+              0.225,
+              0.44
+            ],
+            "radii": [
+              0.282,
+              0.074,
+              0.319
+            ],
+            "color": "#A5724B",
+            "power": 2.7
+          }
+        ],
+        "blend": 0.012,
+        "max_error": 0.025
+      }
+    ],
+    "details": [
+      {
+        "name": "ear_inset_L",
+        "budget": 120,
+        "material": {
+          "color": "#B98470",
+          "roughness": 0.88,
+          "profile": "plush",
+          "metallic": 0
+        },
+        "radii": [
+          0.044,
+          0.018,
+          0.057
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            -0.322,
+            0.898
+          ],
+          "offset": 0.004,
+          "side": "front"
+        }
+      },
+      {
+        "name": "eye_L",
+        "budget": 320,
+        "material": {
+          "color": "#34251F",
+          "roughness": 0.19,
+          "profile": "gloss",
+          "metallic": 0
+        },
+        "radii": [
+          0.047,
+          0.03,
+          0.055
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            -0.2,
+            0.738
+          ],
+          "offset": 0.006,
+          "side": "front"
+        }
+      },
+      {
+        "name": "blush_L",
+        "budget": 120,
+        "material": {
+          "color": "#DA9C88",
+          "roughness": 0.92,
+          "profile": "plush",
+          "metallic": 0
+        },
+        "radii": [
+          0.047,
+          0.011,
+          0.027
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            -0.298,
+            0.656
+          ],
+          "offset": 0.001,
+          "side": "front"
+        }
+      },
+      {
+        "name": "eye_glint_L",
+        "budget": 80,
+        "material": {
+          "color": "#FFF5E7",
+          "roughness": 0.3,
+          "profile": "gloss",
+          "metallic": 0
+        },
+        "radii": [
+          0.011,
+          0.008,
+          0.013
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            -0.21200000000000002,
+            0.751
+          ],
+          "offset": 0.032,
+          "side": "front"
+        }
+      },
+      {
+        "name": "strap_adjuster_L",
+        "budget": 120,
+        "material": {
+          "color": "#765443",
+          "roughness": 0.48,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "radii": [
+          0.057,
+          0.019,
+          0.036
+        ],
+        "center": [
+          -0.192,
+          0.397,
+          0.289
+        ]
+      },
+      {
+        "name": "ear_inset_R",
+        "budget": 120,
+        "material": {
+          "color": "#B98470",
+          "roughness": 0.88,
+          "profile": "plush",
+          "metallic": 0
+        },
+        "radii": [
+          0.044,
+          0.018,
+          0.057
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            0.322,
+            0.898
+          ],
+          "offset": 0.004,
+          "side": "front"
+        }
+      },
+      {
+        "name": "eye_R",
+        "budget": 320,
+        "material": {
+          "color": "#34251F",
+          "roughness": 0.19,
+          "profile": "gloss",
+          "metallic": 0
+        },
+        "radii": [
+          0.047,
+          0.03,
+          0.055
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            0.2,
+            0.738
+          ],
+          "offset": 0.006,
+          "side": "front"
+        }
+      },
+      {
+        "name": "blush_R",
+        "budget": 120,
+        "material": {
+          "color": "#DA9C88",
+          "roughness": 0.92,
+          "profile": "plush",
+          "metallic": 0
+        },
+        "radii": [
+          0.047,
+          0.011,
+          0.027
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            0.298,
+            0.656
+          ],
+          "offset": 0.001,
+          "side": "front"
+        }
+      },
+      {
+        "name": "eye_glint_R",
+        "budget": 80,
+        "material": {
+          "color": "#FFF5E7",
+          "roughness": 0.3,
+          "profile": "gloss",
+          "metallic": 0
+        },
+        "radii": [
+          0.011,
+          0.008,
+          0.013
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            0.188,
+            0.751
+          ],
+          "offset": 0.032,
+          "side": "front"
+        }
+      },
+      {
+        "name": "strap_adjuster_R",
+        "budget": 120,
+        "material": {
+          "color": "#765443",
+          "roughness": 0.48,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "radii": [
+          0.057,
+          0.019,
+          0.036
+        ],
+        "center": [
+          0.192,
+          0.397,
+          0.289
+        ]
+      },
+      {
+        "name": "nose",
+        "budget": 320,
+        "material": {
+          "color": "#58392F",
+          "roughness": 0.43,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "radii": [
+          0.089,
+          0.024,
+          0.033
+        ],
+        "anchor": {
+          "surface": "plush_shell",
+          "xz": [
+            0,
+            0.645
+          ],
+          "offset": 0.007,
+          "side": "front"
+        }
+      },
+      {
+        "name": "mandarin",
+        "budget": 320,
+        "material": {
+          "color": "#F2A03A",
+          "roughness": 0.57,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "radii": [
+          0.091,
+          0.078,
+          0.073
+        ],
+        "center": [
+          0.205,
+          -0.074,
+          0.972
+        ]
+      },
+      {
+        "name": "mandarin_leaf",
+        "budget": 120,
+        "material": {
+          "color": "#6C9C4D",
+          "roughness": 0.75,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "radii": [
+          0.065,
+          0.026,
+          0.014
+        ],
+        "center": [
+          0.253,
+          -0.071,
+          1.05
+        ]
+      },
+      {
+        "name": "zip_slider",
+        "budget": 120,
+        "material": {
+          "color": "#D6A25E",
+          "roughness": 0.35,
+          "profile": "metal",
+          "metallic": 0.55
+        },
+        "radii": [
+          0.025,
+          0.014,
+          0.016
+        ],
+        "anchor": {
+          "surface": "soft_pocket",
+          "xz": [
+            0.154,
+            0.363
+          ],
+          "offset": 0.013,
+          "side": "front"
+        }
+      }
+    ],
+    "sweeps": [
+      {
+        "name": "smile_L",
+        "budget": 144,
+        "material": {
+          "color": "#76503A",
+          "roughness": 0.8,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "points": [
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0,
+              0.6
+            ],
+            "offset": 0.002,
+            "side": "front"
+          },
+          {
+            "surface": "plush_shell",
+            "xz": [
+              -0.016,
+              0.576
+            ],
+            "offset": 0.002,
+            "side": "front"
+          },
+          {
+            "surface": "plush_shell",
+            "xz": [
+              -0.038,
+              0.568
+            ],
+            "offset": 0.002,
+            "side": "front"
+          },
+          {
+            "surface": "plush_shell",
+            "xz": [
+              -0.062,
+              0.577
+            ],
+            "offset": 0.002,
+            "side": "front"
+          }
+        ],
+        "width": 0.009,
+        "depth": 0.009,
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "steps": 12,
+        "sides": 6
+      },
+      {
+        "name": "padded_strap_L",
+        "budget": 720,
+        "material": {
+          "color": "#A16C45",
+          "roughness": 0.9,
+          "profile": "fabric",
+          "metallic": 0
+        },
+        "points": [
+          {
+            "surface": "plush_shell",
+            "xz": [
+              -0.145,
+              0.778
+            ],
+            "offset": -0.02,
+            "side": "back"
+          },
+          [
+            -0.19,
+            0.335,
+            0.72
+          ],
+          [
+            -0.215,
+            0.389,
+            0.57
+          ],
+          [
+            -0.208,
+            0.399,
+            0.39
+          ],
+          [
+            -0.181,
+            0.342,
+            0.22
+          ],
+          {
+            "surface": "plush_shell",
+            "xz": [
+              -0.158,
+              0.13
+            ],
+            "offset": -0.02,
+            "side": "back"
+          }
+        ],
+        "width": 0.105,
+        "depth": 0.059,
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "steps": 36,
+        "sides": 10,
+        "profile": 0.67
+      },
+      {
+        "name": "smile_R",
+        "budget": 144,
+        "material": {
+          "color": "#76503A",
+          "roughness": 0.8,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "points": [
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0,
+              0.6
+            ],
+            "offset": 0.002,
+            "side": "front"
+          },
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0.016,
+              0.576
+            ],
+            "offset": 0.002,
+            "side": "front"
+          },
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0.038,
+              0.568
+            ],
+            "offset": 0.002,
+            "side": "front"
+          },
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0.062,
+              0.577
+            ],
+            "offset": 0.002,
+            "side": "front"
+          }
+        ],
+        "width": 0.009,
+        "depth": 0.009,
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "steps": 12,
+        "sides": 6
+      },
+      {
+        "name": "padded_strap_R",
+        "budget": 720,
+        "material": {
+          "color": "#A16C45",
+          "roughness": 0.9,
+          "profile": "fabric",
+          "metallic": 0
+        },
+        "points": [
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0.145,
+              0.778
+            ],
+            "offset": -0.02,
+            "side": "back"
+          },
+          [
+            0.19,
+            0.335,
+            0.72
+          ],
+          [
+            0.215,
+            0.389,
+            0.57
+          ],
+          [
+            0.208,
+            0.399,
+            0.39
+          ],
+          [
+            0.181,
+            0.342,
+            0.22
+          ],
+          {
+            "surface": "plush_shell",
+            "xz": [
+              0.158,
+              0.13
+            ],
+            "offset": -0.02,
+            "side": "back"
+          }
+        ],
+        "width": 0.105,
+        "depth": 0.059,
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "steps": 36,
+        "sides": 10,
+        "profile": 0.67
+      },
+      {
+        "name": "carry_handle",
+        "budget": 520,
+        "material": {
+          "color": "#96623D",
+          "roughness": 0.85,
+          "profile": "fabric",
+          "metallic": 0
+        },
+        "points": [
+          [
+            -0.118,
+            0.083,
+            0.885
+          ],
+          [
+            -0.112,
+            0.091,
+            0.976
+          ],
+          [
+            -0.067,
+            0.096,
+            1.025
+          ],
+          [
+            0,
+            0.096,
+            1.04
+          ],
+          [
+            0.067,
+            0.096,
+            1.025
+          ],
+          [
+            0.112,
+            0.091,
+            0.976
+          ],
+          [
+            0.118,
+            0.083,
+            0.885
+          ]
+        ],
+        "width": 0.053,
+        "depth": 0.063,
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "steps": 26,
+        "sides": 10,
+        "profile": 0.8
+      },
+      {
+        "name": "mandarin_stem",
+        "budget": 96,
+        "material": {
+          "color": "#80543A",
+          "roughness": 0.85,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "points": [
+          [
+            0.205,
+            -0.073,
+            1.027
+          ],
+          [
+            0.207,
+            -0.072,
+            1.043
+          ],
+          [
+            0.208,
+            -0.071,
+            1.059
+          ]
+        ],
+        "width": 0.017,
+        "depth": 0.017,
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "steps": 8,
+        "sides": 6
+      },
+      {
+        "name": "zipper_track",
+        "budget": 288,
+        "material": {
+          "color": "#9C704E",
+          "roughness": 0.65,
+          "profile": "matte",
+          "metallic": 0
+        },
+        "points": [
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.183,
+              0.358
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.13724999999999998,
+              0.365875
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.0915,
+              0.3715
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.04575000000000001,
+              0.374875
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0,
+              0.376
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.04575000000000001,
+              0.374875
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.09149999999999997,
+              0.3715
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.13724999999999998,
+              0.365875
+            ],
+            "offset": 0.004,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.183,
+              0.358
+            ],
+            "offset": 0.004,
+            "side": "front"
+          }
+        ],
+        "width": 0.022,
+        "depth": 0.012,
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "steps": 18,
+        "sides": 8,
+        "profile": 0.6
+      },
+      {
+        "name": "pocket_piping",
+        "budget": 480,
+        "material": {
+          "color": "#BC8D61",
+          "roughness": 0.85,
+          "profile": "fabric",
+          "metallic": 0
+        },
+        "points": [
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.228,
+              0.294
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.22253354771461611,
+              0.3429179114451456
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.2061608941698543,
+              0.3715620980407297
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.17888517432045917,
+              0.39285759633499057
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.1403504631213205,
+              0.40793102046228785
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.08851812547216828,
+              0.41697906584228783
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              1.0205198257979953e-12,
+              0.42
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.08851812547216825,
+              0.41697906584228783
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.1403504631213204,
+              0.4079310204622879
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.17888517432045917,
+              0.39285759633499057
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.2061608941698543,
+              0.3715620980407297
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.2225335477146161,
+              0.34291791144514566
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.228,
+              0.29400000000091614
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.22253354771461611,
+              0.24508208855485436
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.20616089416985434,
+              0.2164379019592703
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.17888517432045925,
+              0.19514240366500943
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.14035046312132055,
+              0.18006897953771211
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -0.08851812547216825,
+              0.17102093415771213
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              -2.201944277729358e-12,
+              0.16799999999999998
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.08851812547216817,
+              0.17102093415771213
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.1403504631213205,
+              0.18006897953771211
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.17888517432045917,
+              0.19514240366500937
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.20616089416985425,
+              0.2164379019592702
+            ],
+            "offset": 0.003,
+            "side": "front"
+          },
+          {
+            "surface": "soft_pocket",
+            "xz": [
+              0.2225335477146161,
+              0.24508208855485425
+            ],
+            "offset": 0.003,
+            "side": "front"
+          }
+        ],
+        "width": 0.01,
+        "depth": 0.01,
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "steps": 40,
+        "sides": 6,
+        "closed": true
+      }
+    ]
+  }
+}
