@@ -35,7 +35,10 @@ class AssetSpec:
     def parse(cls, data):
         if not isinstance(data, dict):
             raise ValueError("spec must be an object")
-        s = cls(**data)
+        try:
+            s = cls(**data)
+        except TypeError as exc:
+            raise ValueError(f"invalid spec fields: {exc}") from exc
         if not isinstance(s.name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", s.name):
             raise ValueError("invalid asset name")
         if s.category not in CATEGORIES or s.style not in STYLES or s.palette not in PALETTES:

@@ -9,6 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import bpy
 import bmesh
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from blandforge.spec import AssetSpec
 from blandforge.design import generate
 from blandforge.spatial import inspect_plan, silhouette
@@ -104,6 +105,23 @@ def world_bounds(objects):
     return [[min(v[i] for v in points) for i in range(3)],
             [max(v[i] for v in points) for i in range(3)]]
 
+def inspect_surface_overlaps(objects,plan):
+    """BVH surface intersections, not penetration depth or containment certification."""
+    bpy.context.view_layer.update()
+    trees={}
+    for o in objects:
+        vertices=[o.matrix_world@v.co for v in o.data.vertices]
+        polygons=[tuple(f.vertices) for f in o.data.polygons]
+        trees[o.name]=BVHTree.FromPolygons(vertices,polygons,all_triangles=False)
+    pairs=[]
+    for i,a in enumerate(objects):
+        for b in objects[i+1:]:
+            hits=trees[a.name].overlap(trees[b.name])
+            if hits:
+                related=plan["graph"].get(a.name)==b.name or plan["graph"].get(b.name)==a.name
+                pairs.append({"a":a.name,"b":b.name,"intersecting_face_pairs":len(hits),"direct_parent_relation":related})
+    return pairs
+
 def qa(objects,spec,plan):
     stats=[mesh_stats(o) for o in objects]
     low,high=world_bounds(objects)
@@ -123,6 +141,7 @@ def qa(objects,spec,plan):
     gate(not plan["contact_warnings"],"AABB_CONTACT",plan["contact_warnings"])
     return {"passed":not defects,"defects":defects,"triangles":total,"objects":stats,
             "bounds":[low,high],"dimensions":actual,"plan":plan,
+            "surface_overlaps":inspect_surface_overlaps(objects,plan),
             "limitations":["Component contact is conservative AABB, not exact mesh intersection.",
                            "UV existence is checked; overlap and texture quality are not certified.",
                            "No visual aesthetics or Roblox Studio certification."]}

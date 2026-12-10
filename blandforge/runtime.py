@@ -29,6 +29,31 @@ def atomic_json(path,data):
     temp.write_text(json.dumps(data,indent=2,allow_nan=False),encoding="utf-8")
     temp.replace(path)
 
+def file_sha256(path):
+    digest=hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+def preview_report(folder, names):
+    try:
+        from .render_analysis import analyze_png
+        import cv2
+        import numpy
+    except ImportError:
+        return {"status":"not_run","reason":"install analysis extras","views":{}}
+    views={}; defects=[]
+    for n in names:
+        try:
+            metrics=analyze_png(folder/n)
+            views[n]=metrics
+            if not metrics["valid"] or metrics.get("touches_frame"):
+                defects.append({"code":"PREVIEW_FRAMING","detail":n})
+        except (ValueError,OSError,cv2.error) as exc:
+            defects.append({"code":"PREVIEW_ANALYSIS","detail":f"{n}: {exc}"})
+    return {"status":"fail" if defects else "pass","views":views,"defects":defects}
+
 def plan_asset(data):
     spec=AssetSpec.parse(data)
     parts=generate(spec)
@@ -78,7 +103,13 @@ def build_asset(data,workspace="workspace",blender=None,attempts=3,timeout=240):
         if geo["passed"]:
             names=["asset.blend","asset.fbx","asset.glb"]+(["hero.png","front.png","side.png","back.png","top.png"] if current.preview else [])
             if all((folder/n).is_file() and (folder/n).stat().st_size for n in names):
-                artifacts={n:{"path":str((folder/n).relative_to(run)),"sha256":hashlib.file_digest((folder/n).open("rb"),"sha256").hexdigest()} for n in names} if hasattr(hashlib,"file_digest") else {n:{"path":str((folder/n).relative_to(run)),"sha256":hashlib.sha256((folder/n).read_bytes()).hexdigest()} for n in names}
+                preview=preview_report(folder,[n for n in names if n.endswith(".png")]) if current.preview else {"status":"not_requested"}
+                reports[-1]["preview_analysis"]=preview
+                if preview["status"]=="fail":
+                    reports[-1]["passed"]=False
+                    reports[-1]["defects"].extend(preview["defects"])
+                else:
+                    artifacts={n:{"path":str((folder/n).relative_to(run)),"sha256":file_sha256(folder/n)} for n in names}
             else:
                 reports[-1]["passed"]=False
                 reports[-1]["defects"].append({"code":"MISSING_OUTPUT","detail":"export or preview missing"})

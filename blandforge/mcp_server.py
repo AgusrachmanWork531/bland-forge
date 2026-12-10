@@ -56,7 +56,7 @@ def run_quality_gate(run_id: str) -> dict:
 def inspect_geometry(run_id: str) -> dict:
     """Inspect recorded actual Blender mesh topology and dimensions."""
     a=read_report(run_id)["attempts"][-1]
-    return {k:a.get(k) for k in ("objects","bounds","dimensions","triangles","defects","limitations")}
+    return {k:a.get(k) for k in ("objects","bounds","dimensions","triangles","surface_overlaps","defects","limitations")}
 
 @mcp.tool()
 def analyze_render(run_id: str, view: str="hero") -> dict:
@@ -69,6 +69,27 @@ def analyze_render(run_id: str, view: str="hero") -> dict:
     root=run_dir(run_id); path=(root/entry["path"]).resolve()
     if root not in path.parents: raise ValueError("invalid artifact path")
     return analyze_png(path)
+
+@mcp.tool()
+def inspect_render_metrics(run_id: str) -> dict:
+    """Read cached multi-view preview evidence; no image data returned."""
+    return read_report(run_id)["attempts"][-1].get("preview_analysis",{"status":"not_run"})
+
+@mcp.tool()
+def evaluate_semantics(run_id: str, view: str="hero") -> dict:
+    """Compare a render to its saved description using an operator-configured local checkpoint."""
+    from .semantic import compare
+    weights=os.environ.get("BLAND_FORGE_CLIP_WEIGHTS")
+    if not weights: raise ValueError("set BLAND_FORGE_CLIP_WEIGHTS to a trusted local checkpoint")
+    if view not in VIEWS: raise ValueError("unknown view")
+    report=read_report(run_id)
+    description=report["spec"]["description"]
+    if not description.strip(): raise ValueError("asset description required")
+    entry=report["artifacts"].get(view+".png")
+    if not entry: raise ValueError("preview unavailable")
+    root=run_dir(run_id); path=(root/entry["path"]).resolve()
+    if root not in path.parents: raise ValueError("invalid artifact path")
+    return compare(path,description,weights)
 
 @mcp.tool()
 def compare_asset_versions(first: str, second: str) -> dict:
